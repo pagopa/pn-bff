@@ -2,16 +2,16 @@ package it.pagopa.pn.bff.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import it.pagopa.pn.bff.exceptions.PnBffException;
+import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.Campaign;
+import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.CampaignSearchResponse;
+import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.ChannelType;
+import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.DesiredFeedbackType;
+import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.RecipientType;
+import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.Workflow;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_informal_pa_b2b.model.FullInformalNotificationRecipientV1;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_informal_pa_b2b.model.FullSentInformalNotificationV1;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_informal_pa_b2b.model.NotificationAttachmentDownloadMetadataResponse;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_informal_pa_web.model.InformalNotificationSearchResponse;
-import it.pagopa.pn.bff.generated.openapi.msclient.delivery_pa_web_campaign.model.CampaignDetail;
-import it.pagopa.pn.bff.generated.openapi.msclient.delivery_pa_web_campaign.model.CampaignSearchResponse;
-import it.pagopa.pn.bff.generated.openapi.msclient.delivery_pa_web_campaign.model.ChannelType;
-import it.pagopa.pn.bff.generated.openapi.msclient.delivery_pa_web_campaign.model.DesiredFeedbackType;
-import it.pagopa.pn.bff.generated.openapi.msclient.delivery_pa_web_campaign.model.RecipientTypeInt;
-import it.pagopa.pn.bff.generated.openapi.msclient.delivery_pa_web_campaign.model.WorkflowEntity;
 import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.BffCampaignDetailResponseV1;
 import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.BffCampaignSearchResponseV1;
 import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.BffChannelDeliveryStatusV1;
@@ -30,6 +30,7 @@ import it.pagopa.pn.bff.mocks.InformalNotificationSearchMock;
 import it.pagopa.pn.bff.mocks.InformalSentNotificationDetailMock;
 import it.pagopa.pn.bff.mocks.NotificationDownloadDocumentMock;
 import it.pagopa.pn.bff.mocks.UserMock;
+import it.pagopa.pn.bff.pnclient.campaign.PnCampaignClient;
 import it.pagopa.pn.bff.pnclient.delivery.PnDeliveryClientPAImpl;
 import it.pagopa.pn.bff.utils.PnBffExceptionUtility;
 import org.junit.jupiter.api.Assertions;
@@ -54,6 +55,7 @@ import static org.mockito.Mockito.when;
 class InformalNotificationSenderServiceTest {
 
     private static PnDeliveryClientPAImpl pnDeliveryClient;
+    private static PnCampaignClient pnCampaignClient;
     private static PnBffExceptionUtility pnBffExceptionUtility;
 
     private final CampaignMock campaignMock = new CampaignMock();
@@ -66,11 +68,13 @@ class InformalNotificationSenderServiceTest {
     @BeforeAll
     void setup() {
         pnDeliveryClient = mock(PnDeliveryClientPAImpl.class);
+        pnCampaignClient = mock(PnCampaignClient.class);
         pnBffExceptionUtility = new PnBffExceptionUtility(new ObjectMapper());
 
         informalNotificationSenderService =
                 new InformalNotificationSenderService(
                         pnDeliveryClient,
+                        pnCampaignClient,
                         pnBffExceptionUtility
                 );
     }
@@ -80,7 +84,7 @@ class InformalNotificationSenderServiceTest {
         CampaignSearchResponse campaignSearchResponse =
                 campaignMock.getCampaignSearchResponseMock();
 
-        when(pnDeliveryClient.listCampaigns(
+        when(pnCampaignClient.listCampaigns(
                 Mockito.any(UUID.class),
                 Mockito.anyInt(),
                 Mockito.anyString()
@@ -105,7 +109,7 @@ class InformalNotificationSenderServiceTest {
 
     @Test
     void getListCampaignsError() {
-        when(pnDeliveryClient.listCampaigns(
+        when(pnCampaignClient.listCampaigns(
                 Mockito.any(UUID.class),
                 Mockito.anyInt(),
                 Mockito.nullable(String.class)
@@ -140,9 +144,9 @@ class InformalNotificationSenderServiceTest {
 
     @Test
     void getCampaignDetail() {
-        CampaignDetail campaignDetailResponse = campaignMock.getCampaignDetailMock();
+        Campaign campaignDetailResponse = campaignMock.getCampaignDetailMock();
 
-        when(pnDeliveryClient.getCampaignDetail(Mockito.anyString(), Mockito.any(UUID.class)))
+        when(pnCampaignClient.getCampaignDetail(Mockito.anyString(), Mockito.any(UUID.class)))
                 .thenReturn(Mono.just(campaignDetailResponse));
 
         BffCampaignDetailResponseV1 expected = CampaignMapper.modelMapper.mapCampaignDetail(campaignDetailResponse);
@@ -160,7 +164,7 @@ class InformalNotificationSenderServiceTest {
 
     @Test
     void getCampaignDetailError() {
-        when(pnDeliveryClient.getCampaignDetail(Mockito.anyString(), Mockito.any(UUID.class)))
+        when(pnCampaignClient.getCampaignDetail(Mockito.anyString(), Mockito.any(UUID.class)))
                 .thenReturn(Mono.error(new WebClientResponseException(404, "Not Found", null, null, null)));
 
         Mono<BffCampaignDetailResponseV1> result =
@@ -290,7 +294,7 @@ class InformalNotificationSenderServiceTest {
     void getSentInformalNotification() {
         FullSentInformalNotificationV1 fullSentInformalNotification =
                 informalSentNotificationDetailMock.getFullSentInformalNotificationMock();
-        CampaignDetail campaignDetail = campaignMock.getCampaignDetailMock();
+        Campaign campaignDetail = campaignMock.getCampaignDetailMock();
 
         when(pnDeliveryClient.getSentInformalNotification(
                 Mockito.anyString(),
@@ -300,7 +304,7 @@ class InformalNotificationSenderServiceTest {
                 Mockito.anyList()
         )).thenReturn(Mono.just(fullSentInformalNotification));
 
-        when(pnDeliveryClient.getCampaignDetail(Mockito.anyString(), Mockito.any(UUID.class)))
+        when(pnCampaignClient.getCampaignDetail(Mockito.anyString(), Mockito.any(UUID.class)))
                 .thenReturn(Mono.just(campaignDetail));
 
         List<BffNotificationChannelType> expectedChannels = new ArrayList<>(
@@ -330,26 +334,56 @@ class InformalNotificationSenderServiceTest {
 
     @Test
     void getSentInformalNotificationFiltersChannelsByRecipientType() {
-        CampaignDetail campaignDetail = campaignMock.getCampaignDetailMock();
-        List<WorkflowEntity> workflow = new ArrayList<>(campaignDetail.getWorkflow());
-        workflow.add(new WorkflowEntity()
+        Campaign campaignDetail = campaignMock.getCampaignDetailMock();
+
+        Assertions.assertNotNull(campaignDetail.getWorkflow());
+
+        List<Workflow> workflow = new ArrayList<>(campaignDetail.getWorkflow());
+
+        workflow.add(new Workflow()
                 .channel(ChannelType.PEC)
-                .recipientType(Set.of(RecipientTypeInt.PG))
+                .recipientType(Set.of(RecipientType.PG))
                 .timeout("PT6M")
                 .desiredFeedback(Set.of(DesiredFeedbackType.RECEIVED))
                 .includeAttachment(true));
+
         campaignDetail.setWorkflow(workflow);
 
-        when(pnDeliveryClient.getCampaignDetail(Mockito.anyString(), Mockito.any(UUID.class)))
+        when(pnCampaignClient.getCampaignDetail(Mockito.anyString(), Mockito.any(UUID.class)))
                 .thenReturn(Mono.just(campaignDetail));
 
         assertSentInformalNotificationChannels(
                 FullInformalNotificationRecipientV1.RecipientTypeEnum.PF,
-                List.of(BffNotificationChannelType.IO, BffNotificationChannelType.EMAIL, BffNotificationChannelType.SEND)
+                List.of(
+                        BffNotificationChannelType.IO,
+                        BffNotificationChannelType.EMAIL,
+                        BffNotificationChannelType.SEND
+                )
         );
+
         assertSentInformalNotificationChannels(
                 FullInformalNotificationRecipientV1.RecipientTypeEnum.PG,
-                List.of(BffNotificationChannelType.EMAIL, BffNotificationChannelType.PEC, BffNotificationChannelType.SEND)
+                List.of(
+                        BffNotificationChannelType.EMAIL,
+                        BffNotificationChannelType.PEC,
+                        BffNotificationChannelType.SEND
+                )
+        );
+    }
+
+    @Test
+    void getSentInformalNotificationWithNullWorkflow() {
+        Campaign campaignDetail = campaignMock.getCampaignDetailMock();
+        campaignDetail.setWorkflow(null);
+
+        when(pnCampaignClient.getCampaignDetail(
+                Mockito.anyString(),
+                Mockito.any(UUID.class)
+        )).thenReturn(Mono.just(campaignDetail));
+
+        assertSentInformalNotificationChannels(
+                FullInformalNotificationRecipientV1.RecipientTypeEnum.PF,
+                List.of(BffNotificationChannelType.SEND)
         );
     }
 

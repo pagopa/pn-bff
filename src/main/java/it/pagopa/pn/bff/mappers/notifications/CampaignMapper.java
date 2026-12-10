@@ -1,16 +1,22 @@
 package it.pagopa.pn.bff.mappers.notifications;
 
+import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.Campaign;
+import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.CampaignSearchResponse;
+import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.Workflow;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_informal_pa_web.model.InformalNotificationSearchResponse;
-import it.pagopa.pn.bff.generated.openapi.msclient.delivery_pa_web_campaign.model.CampaignDetail;
-import it.pagopa.pn.bff.generated.openapi.msclient.delivery_pa_web_campaign.model.CampaignSearchResponse;
-import it.pagopa.pn.bff.generated.openapi.msclient.delivery_pa_web_campaign.model.WorkflowEntity;
 import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.BffCampaignDetailResponseV1;
 import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.BffCampaignSearchResponseV1;
 import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.BffInformalSenderNotificationSearchResponse;
 import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.ChannelType;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
+import org.mapstruct.Named;
 import org.mapstruct.factory.Mappers;
+import org.mapstruct.IterableMapping;
+import org.mapstruct.NullValueMappingStrategy;
+
+import java.util.Collections;
+import java.util.List;
 
 /**
  * Mapstruct mapper interface, used to map the Campaigns API models to the BFF API models
@@ -19,34 +25,46 @@ import org.mapstruct.factory.Mappers;
 public interface CampaignMapper {
     CampaignMapper modelMapper = Mappers.getMapper(CampaignMapper.class);
 
-    /**
-     * Maps a CampaignSearchResponse to a BffCampaignSearchResponseV1
-     *
-     * @param campaignSearchResponse the CampaignSearchResponse to map
-     * @return the mapped BffCampaignSearchResponseV1
-     */
+    @Mapping(
+            source = "nextPagesKey",
+            target = "nextPagesKey",
+            qualifiedByName = "mapNextPagesKey"
+    )
     BffCampaignSearchResponseV1 toBffCampaignSearchResponse(
             CampaignSearchResponse campaignSearchResponse
     );
 
+    @Named("mapNextPagesKey")
+    default List<String> mapNextPagesKey(String nextPagesKey) {
+        return nextPagesKey == null
+                ? Collections.emptyList()
+                : Collections.singletonList(nextPagesKey);
+    }
+
     /**
-     * Maps a CampaignDetail to a BffCampaignDetailResponseV1
+     * Maps a Campaign to a BffCampaignDetailResponseV1
      *
-     * @param campaignDetail the CampaignDetail to map
+     * @param campaign the Campaign to map
      * @return the mapped BffCampaignDetailResponseV1
      */
     @Mapping(source = "descriptionScope", target = "description")
     @Mapping(source = "workflow", target = "channels")
-    BffCampaignDetailResponseV1 mapCampaignDetail(CampaignDetail campaignDetail);
+    @Mapping(source = "status", target = "campaignStatus")
+    BffCampaignDetailResponseV1 mapCampaignDetail(Campaign campaign);
+
+    @IterableMapping(
+            nullValueMappingStrategy = NullValueMappingStrategy.RETURN_DEFAULT
+    )
+    List<ChannelType> mapWorkflowToChannels(List<Workflow> workflow);
 
     /**
-     * Maps a WorkflowEntity to the ChannelType used in that workflow step
+     * Maps a Workflow to the ChannelType used in that workflow step
      *
-     * @param workflowEntity the WorkflowEntity to map
+     * @param workflow the Workflow to map
      * @return the mapped ChannelType
      */
-    default ChannelType mapWorkflowEntityToChannelType(WorkflowEntity workflowEntity) {
-        return ChannelType.fromValue(workflowEntity.getChannel().getValue());
+    default ChannelType mapWorkflowToChannelType(Workflow workflow) {
+        return ChannelType.fromValue(workflow.getChannel().getValue());
     }
 
     /**

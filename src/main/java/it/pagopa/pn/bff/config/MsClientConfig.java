@@ -1,11 +1,11 @@
 package it.pagopa.pn.bff.config;
 
 import it.pagopa.pn.bff.generated.openapi.msclient.apikey_pa.api.ApiKeysApi;
+import it.pagopa.pn.bff.generated.openapi.msclient.campaign.api.CampaignsApi;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_b2b_pa.api.NewNotificationApi;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_b2b_pa.api.SenderReadB2BApi;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_informal_pa_b2b.api.SenderReadInformalNotificationB2BApi;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_informal_pa_web.api.SenderInformalReadWebApi;
-import it.pagopa.pn.bff.generated.openapi.msclient.delivery_pa_web_campaign.api.CampaignsApi;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_push.api.DocumentsWebApi;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_push.api.LegalFactsApi;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_push.api.NotificationCancellationApi;
@@ -325,17 +325,15 @@ public class MsClientConfig extends CommonBaseClient {
 
     @Bean
     @Primary
-    CampaignsApi campaignsApi(PnBffConfigs cfg) {
-        it.pagopa.pn.bff.generated.openapi.msclient.delivery_pa_web_campaign.ApiClient apiClient =
-                new it.pagopa.pn.bff.generated.openapi.msclient.delivery_pa_web_campaign.ApiClient(
+    CampaignsApi pnCampaignsApi(PnBffConfigs cfg) {
+        it.pagopa.pn.bff.generated.openapi.msclient.campaign.ApiClient apiClient =
+                new it.pagopa.pn.bff.generated.openapi.msclient.campaign.ApiClient(
                         initWebClient(
-                                it.pagopa.pn.bff.generated.openapi.msclient.delivery_pa_web_campaign.ApiClient
+                                it.pagopa.pn.bff.generated.openapi.msclient.campaign.ApiClient
                                         .buildWebClientBuilder()
                         )
                 );
-
-        apiClient.setBasePath(cfg.getDeliveryBaseUrl());
-
+        apiClient.setBasePath(cfg.getCampaignBaseUrl());
         return new CampaignsApi(apiClient);
     }
 

@@ -1540,16 +1540,16 @@
                         </configuration>
                     </execution>
 
-                    <!-- OPEN API PN-DELIVERY SENDER INFORMAL NOTIFICATIONS - CAMPAIGNS-->
+                    <!-- OPEN API PN-CAMPAIGN PRIVATE API -->
                     <execution>
                         <phase>generate-resources</phase>
-                        <id>generate-client-pn-delivery-sender-informal-notifications-campaigns</id>
+                        <id>generate-client-pn-campaign</id>
                         <goals>
                             <goal>generate</goal>
                         </goals>
                         <configuration>
                             <inputSpec>
-                                https://raw.githubusercontent.com/pagopa/pn-delivery/5b2fe16488690eab3c9ad6198c079eec00ba0de0/docs/openapi/api-internal-web-campaign.yaml
+                                https://raw.githubusercontent.com/pagopa/pn-campaign/424bf40137e02020a86166de017faee75bceacd3/docs/openapi/api-private.yaml
                             </inputSpec>
                             <generatorName>java</generatorName>
                             <library>webclient</library>
@@ -1560,10 +1560,10 @@
                             </templateDirectory>
                             <configOptions>
                                 <apiPackage>
-                                    ${project.groupId}.bff.generated.openapi.msclient.delivery-pa-web-campaign.api
+                                    ${project.groupId}.bff.generated.openapi.msclient.campaign.api
                                 </apiPackage>
                                 <modelPackage>
-                                    ${project.groupId}.bff.generated.openapi.msclient.delivery-pa-web-campaign.model
+                                    ${project.groupId}.bff.generated.openapi.msclient.campaign.model
                                 </modelPackage>
                                 <dateLibrary>java8</dateLibrary>
                                 <delegatePattern>true</delegatePattern>

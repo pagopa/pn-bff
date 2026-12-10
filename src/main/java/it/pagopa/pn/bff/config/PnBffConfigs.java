@@ -18,6 +18,7 @@ import javax.annotation.PostConstruct;
 @EnableScheduling
 public class PnBffConfigs {
     private String deliveryBaseUrl;
+    private String campaignBaseUrl;
     private String apikeyManagerBaseUrl;
     private String externalRegistriesBaseUrl;
     private String userAttributesBaseUrl;

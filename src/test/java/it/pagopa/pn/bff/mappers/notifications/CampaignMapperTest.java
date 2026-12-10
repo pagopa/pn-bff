@@ -2,10 +2,10 @@ package it.pagopa.pn.bff.mappers.notifications;
 
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_informal_pa_web.model.InformalNotificationSearchResponse;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_informal_pa_web.model.InformalNotificationSearchRow;
-import it.pagopa.pn.bff.generated.openapi.msclient.delivery_pa_web_campaign.model.CampaignDetail;
-import it.pagopa.pn.bff.generated.openapi.msclient.delivery_pa_web_campaign.model.CampaignSearchResponse;
-import it.pagopa.pn.bff.generated.openapi.msclient.delivery_pa_web_campaign.model.ChannelType;
-import it.pagopa.pn.bff.generated.openapi.msclient.delivery_pa_web_campaign.model.WorkflowEntity;
+import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.Campaign;
+import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.Workflow;
+import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.CampaignSearchResponse;
+import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.ChannelType;
 import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.BffCampaignDetailResponseV1;
 import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.BffCampaignSearchResponseV1;
 import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.BffInformalSenderNotificationSearchResponse;
@@ -95,11 +95,12 @@ public class CampaignMapperTest {
                 bffCampaignSearchResponse.getMoreResult()
         );
 
+        assertNotNull(campaignSearchResponse.getNextPagesKey());
+
         assertEquals(
-                campaignSearchResponse.getNextPagesKey(),
+                List.of(campaignSearchResponse.getNextPagesKey()),
                 bffCampaignSearchResponse.getNextPagesKey()
         );
-
         BffCampaignSearchResponseV1 nullResponse =
                 CampaignMapper.modelMapper.toBffCampaignSearchResponse(null);
 
@@ -107,10 +108,29 @@ public class CampaignMapperTest {
     }
 
     @Test
-    void testMapCampaignDetail() {
-        CampaignDetail campaignDetail = campaignMock.getCampaignDetailMock();
+    void testCampaignMapperWithoutNextPagesKey() {
+        CampaignSearchResponse campaignSearchResponse =
+                campaignMock.getCampaignSearchResponseMock();
 
-        BffCampaignDetailResponseV1 result = CampaignMapper.modelMapper.mapCampaignDetail(campaignDetail);
+        campaignSearchResponse.setNextPagesKey(null);
+        campaignSearchResponse.setMoreResult(false);
+
+        BffCampaignSearchResponseV1 result =
+                CampaignMapper.modelMapper.toBffCampaignSearchResponse(
+                        campaignSearchResponse
+                );
+
+        assertNotNull(result);
+        assertFalse(result.getMoreResult());
+        assertEquals(List.of(), result.getNextPagesKey());
+    }
+
+    @Test
+    void testMapCampaignDetail() {
+        Campaign campaignDetail = campaignMock.getCampaignDetailMock();
+
+        BffCampaignDetailResponseV1 result =
+                CampaignMapper.modelMapper.mapCampaignDetail(campaignDetail);
 
         assertNotNull(result);
         assertEquals(campaignDetail.getCampaignId(), result.getCampaignId());
@@ -118,22 +138,44 @@ public class CampaignMapperTest {
         assertEquals(campaignDetail.getDescriptionScope(), result.getDescription());
         assertEquals(campaignDetail.getStartDate(), result.getStartDate());
         assertEquals(campaignDetail.getServiceName(), result.getServiceName());
-        assertEquals(campaignDetail.getCampaignStatus().getValue(), result.getCampaignStatus().getValue());
+        assertEquals(campaignDetail.getStatus().getValue(), result.getCampaignStatus().getValue());
     }
 
     @Test
     void testMapCampaignDetailChannels() {
-        CampaignDetail campaignDetail = campaignMock.getCampaignDetailMock();
-        List<WorkflowEntity> sourceWorkflow = campaignDetail.getWorkflow();
+        Campaign campaignDetail = campaignMock.getCampaignDetailMock();
 
-        BffCampaignDetailResponseV1 result = CampaignMapper.modelMapper.mapCampaignDetail(campaignDetail);
+        List<Workflow> sourceWorkflow = campaignDetail.getWorkflow();
+        assertNotNull(sourceWorkflow);
 
-        List<it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.ChannelType> mappedChannels = result.getChannels();
+        BffCampaignDetailResponseV1 result =
+                CampaignMapper.modelMapper.mapCampaignDetail(campaignDetail);
+
+        List<it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.ChannelType>
+                mappedChannels = result.getChannels();
+
         assertNotNull(mappedChannels);
         assertEquals(sourceWorkflow.size(), mappedChannels.size());
+
         for (int i = 0; i < sourceWorkflow.size(); i++) {
-            assertEquals(sourceWorkflow.get(i).getChannel().getValue(), mappedChannels.get(i).getValue());
+            assertEquals(
+                    sourceWorkflow.get(i).getChannel().getValue(),
+                    mappedChannels.get(i).getValue()
+            );
         }
+    }
+
+    @Test
+    void testMapCampaignDetailWithNullWorkflow() {
+        Campaign campaignDetail = campaignMock.getCampaignDetailMock();
+        campaignDetail.setWorkflow(null);
+
+        BffCampaignDetailResponseV1 result =
+                CampaignMapper.modelMapper.mapCampaignDetail(campaignDetail);
+
+        assertNotNull(result);
+        assertNotNull(result.getChannels());
+        assertTrue(result.getChannels().isEmpty());
     }
 
     @Test
