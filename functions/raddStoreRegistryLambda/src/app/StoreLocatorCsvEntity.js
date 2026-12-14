@@ -9,6 +9,7 @@ const {
 const createStoreLocatorEntity = (data) => ({
   locationId: sanitizeCSVField(data.locationId),
   partnerId: sanitizeCSVField(data.partnerId),
+  type: sanitizeCSVField(data.type),
   externalCodes: sanitizeCSVField(data.externalCodes),
   description: sanitizeCSVField(data.description),
   city: sanitizeCSVField(data.city),
@@ -94,6 +95,7 @@ const mapApiResponseToStoreLocatorCsvEntities = (
   const data = {
     locationId: registry?.locationId,
     partnerId: registry?.partnerId,
+    type: registry?.partnerType,
     externalCodes: formatExternalCodes(registry?.externalCodes),
     description: registry?.description,
     cafAddress: formatCafAddress(registry?.address),

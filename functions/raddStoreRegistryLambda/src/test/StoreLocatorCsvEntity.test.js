@@ -23,6 +23,7 @@ describe('StoreLocatorCsvEntity', () => {
 
     expect(result.locationId).to.equal('"LOC-54321"');
     expect(result.partnerId).to.equal('"11223344556"');
+    expect(result.type).to.equal('"CAF"');
     expect(result.externalCodes).to.equal('"MI-101 , MI-102"');
     expect(result.description).to.equal('"CAF Milano"');
     expect(result.city).to.equal('"Milano"');
@@ -57,6 +58,7 @@ describe('StoreLocatorCsvEntity', () => {
     const registry = {
       locationId: null,
       partnerId: null,
+      partnerType: null,
       externalCodes: null,
       description: null,
       normalizedAddress: {
@@ -84,6 +86,7 @@ describe('StoreLocatorCsvEntity', () => {
 
     expect(result.locationId).to.equal('');
     expect(result.partnerId).to.equal('');
+    expect(result.type).to.equal('');
     expect(result.externalCodes).to.equal('');
     expect(result.description).to.equal('');
     expect(result.city).to.equal('');

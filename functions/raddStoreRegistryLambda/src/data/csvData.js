@@ -1,6 +1,7 @@
 const validFieldValue = [
   'locationId',
   'partnerId',
+  'type',
   'externalCodes',
   'description',
   'city',
