@@ -406,6 +406,61 @@ class NotificationDetailUtilityTest {
     }
 
     @Test
+    void deliveryModeDigitalWhenSuccessIsInViewedStatus() {
+        assertDeliveryModeDigitalAfterDelivered(
+                BffNotificationStatus.VIEWED
+        );
+    }
+
+    @Test
+    void deliveryModeDigitalWhenSuccessIsInEffectiveDateStatus() {
+        assertDeliveryModeDigitalAfterDelivered(
+                BffNotificationStatus.EFFECTIVE_DATE
+        );
+    }
+
+    private void assertDeliveryModeDigitalAfterDelivered(
+            BffNotificationStatus subsequentStatus
+    ) {
+        OffsetDateTime timestamp = OffsetDateTime.parse(
+                "2026-10-30T14:54:27Z"
+        );
+
+        BffNotificationDetailTimeline digitalSuccess =
+                new BffNotificationDetailTimeline()
+                        .elementId("DIGITAL_SUCCESS_WORKFLOW_mock")
+                        .category(BffTimelineCategory.DIGITAL_SUCCESS_WORKFLOW)
+                        .timestamp(timestamp.plusSeconds(1))
+                        .details(new BffNotificationDetailTimelineDetails()
+                                .recIndex(0));
+
+        BffNotificationStatusHistory delivered =
+                new BffNotificationStatusHistory()
+                        .status(BffNotificationStatus.DELIVERED)
+                        .activeFrom(timestamp)
+                        .relatedTimelineElements(new ArrayList<>());
+
+        BffNotificationStatusHistory subsequent =
+                new BffNotificationStatusHistory()
+                        .status(subsequentStatus)
+                        .activeFrom(timestamp.plusSeconds(1))
+                        .relatedTimelineElements(new ArrayList<>(
+                                List.of(digitalSuccess.getElementId())
+                        ));
+
+        BffFullNotificationV1 notification = new BffFullNotificationV1();
+        notification.setTimeline(new ArrayList<>(List.of(digitalSuccess)));
+        notification.setNotificationStatusHistory(
+                new ArrayList<>(List.of(delivered, subsequent))
+        );
+
+        NotificationDetailUtility.populateMacroSteps(notification);
+
+        assertEquals(BffNotificationDeliveryMode.DIGITAL,
+                delivered.getDeliveryMode());
+    }
+
+    @Test
     void checkFillingOfMacroSteps() {
         FullSentNotificationV29 notificationDTO = new FullSentNotificationV29();
         BeanUtils.copyProperties(notificationDetailPaMock.getOneRecipientNotification(), notificationDTO);
