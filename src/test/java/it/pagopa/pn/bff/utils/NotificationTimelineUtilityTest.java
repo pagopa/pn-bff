@@ -404,6 +404,79 @@ class NotificationTimelineUtilityTest {
     }
 
     @Test
+    void digitalSuccessWorkflowJoinsTheSercqGroup() {
+        // SERCQ groups have no attempt, but the workflow success must still close them
+        List<BffNotificationTimelineStep> steps = deliveringSteps(
+                digitalDelivery(0, 0, "SERCQ", "2023-08-25T09:10:00Z"),
+                step("DIGITAL_SUCCESS_WORKFLOW.RECINDEX_0", "2023-08-25T09:30:00Z",
+                        BffTimelineCategory.DIGITAL_SUCCESS_WORKFLOW,
+                        new BffNotificationDetailTimelineDetails().recIndex(0)));
+
+        assertEquals(1, steps.size());
+        assertEquals(BffNotificationTimelineStepType.GROUP, steps.get(0).getStepType());
+
+        BffNotificationTimelineGroup group = steps.get(0).getGroup();
+        assertEquals(BffNotificationTimelineGroupChannel.SERCQ, group.getChannel());
+        assertNull(group.getAttempt());
+        assertEquals(
+                List.of("DIGITAL_SUCCESS_WORKFLOW.RECINDEX_0", "SEND_DIGITAL.RECINDEX_0.ATTEMPT_0"),
+                group.getEvents().stream().map(BffNotificationTimelineEvent::getElementId).toList());
+    }
+
+    @Test
+    void digitalFailureWorkflowJoinsTheSercqGroup() {
+        List<BffNotificationTimelineStep> steps = deliveringSteps(
+                digitalDelivery(0, 0, "SERCQ", "2023-08-25T09:10:00Z"),
+                step("DIGITAL_FAILURE_WORKFLOW.RECINDEX_0", "2023-08-25T09:30:00Z",
+                        BffTimelineCategory.DIGITAL_FAILURE_WORKFLOW,
+                        new BffNotificationDetailTimelineDetails().recIndex(0)));
+
+        assertEquals(1, steps.size());
+        assertEquals(BffNotificationTimelineStepType.GROUP, steps.get(0).getStepType());
+        assertEquals(BffNotificationTimelineGroupChannel.SERCQ, steps.get(0).getGroup().getChannel());
+        assertEquals(2, steps.get(0).getGroup().getEvents().size());
+    }
+
+    @Test
+    void digitalSuccessWorkflowPrefersTheLatestAttemptGroupOverSercq() {
+        // when both a SERCQ group and attempt-based digital groups exist, the closing event
+        // keeps joining the latest attempt
+        List<BffNotificationTimelineStep> steps = deliveringSteps(
+                digitalDelivery(0, 0, "SERCQ", "2023-08-25T09:00:00Z"),
+                digitalDelivery(0, 0, "PEC", "2023-08-25T09:10:00Z"),
+                step("DIGITAL_SUCCESS_WORKFLOW.RECINDEX_0", "2023-08-25T09:30:00Z",
+                        BffTimelineCategory.DIGITAL_SUCCESS_WORKFLOW,
+                        new BffNotificationDetailTimelineDetails().recIndex(0)));
+
+        BffNotificationTimelineGroup closedGroup = steps.stream()
+                .map(BffNotificationTimelineStep::getGroup)
+                .filter(group -> group != null && group.getEvents().stream()
+                        .anyMatch(event -> event.getCategory() == BffTimelineCategory.DIGITAL_SUCCESS_WORKFLOW))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(BffNotificationTimelineGroupChannel.PEC, closedGroup.getChannel());
+        assertEquals(1, closedGroup.getAttempt());
+    }
+
+    @Test
+    void completelyUnreachableDoesNotJoinTheSimpleRegisteredLetterGroup() {
+        // simple registered letter groups have no attempt and must not be closed by analog workflow events
+        List<BffNotificationTimelineStep> steps = deliveringSteps(
+                step("SEND_SIMPLE_REGISTERED_LETTER.RECINDEX_0", "2023-08-25T09:10:00Z",
+                        BffTimelineCategory.SEND_SIMPLE_REGISTERED_LETTER,
+                        new BffNotificationDetailTimelineDetails().recIndex(0)
+                                .serviceLevel(ServiceLevel.REGISTERED_LETTER_890)),
+                step("COMPLETELY_UNREACHABLE.RECINDEX_0", "2023-08-25T09:30:00Z",
+                        BffTimelineCategory.COMPLETELY_UNREACHABLE,
+                        new BffNotificationDetailTimelineDetails().recIndex(0)));
+
+        assertEquals(2, steps.size());
+        assertEquals(
+                1,
+                steps.stream().filter(step -> step.getStepType() == BffNotificationTimelineStepType.EVENT).count());
+    }
+
+    @Test
     void scheduleDigitalWorkflowJoinsTheMatchingDigitalGroup() {
         // the schedule event carries the same zero-based attempt as the send it precedes (in its
         // own element ID): it creates the DIGITAL group first, with no channel yet, and the

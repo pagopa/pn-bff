@@ -243,7 +243,9 @@ public class NotificationTimelineUtility {
 
     /**
      * Finds the highest attempt among the groups of the given categories for a recipient.
-     * Groups without an attempt, such as simple registered letters, cannot be used as fallback.
+     * Groups without an attempt, such as simple registered letters, cannot be used as fallback,
+     * except SERCQ groups, which never have an attempt and are chosen only when no attempt-based
+     * group exists.
      */
     private static Optional<BffNotificationTimelineGroup> findLatestGroup(
             Collection<BffNotificationTimelineGroup> groups,
@@ -257,8 +259,12 @@ public class NotificationTimelineUtility {
         return groups.stream()
                 .filter(group -> categories.contains(group.getCategory()))
                 .filter(group -> Objects.equals(group.getRecIndex(), recIndex))
-                .filter(group -> group.getAttempt() != null)
-                .max(Comparator.comparing(BffNotificationTimelineGroup::getAttempt));
+                .filter(group -> group.getAttempt() != null
+                        || TimelineEventUtility.isSercqSendEvent(group.getCategory(), group.getChannel()))
+                // SERCQ groups have no attempt: attempt-based groups take precedence over them
+                .max(Comparator.comparing(
+                        BffNotificationTimelineGroup::getAttempt,
+                        Comparator.nullsFirst(Comparator.naturalOrder())));
     }
 
     /**
