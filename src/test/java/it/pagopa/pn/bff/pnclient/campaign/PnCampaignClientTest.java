@@ -1,6 +1,6 @@
 package it.pagopa.pn.bff.pnclient.campaign;
 
-import it.pagopa.pn.bff.generated.openapi.msclient.campaign.api.CampaignsApi;
+import it.pagopa.pn.bff.generated.openapi.msclient.campaign.api.CampaignApi;
 import it.pagopa.pn.bff.mocks.CampaignMock;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -12,8 +12,6 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
-
-import java.util.UUID;
 
 import static org.mockito.Mockito.when;
 
@@ -27,23 +25,24 @@ class PnCampaignClientTest {
     private PnCampaignClient pnCampaignClient;
 
     @MockBean(
-            name = "it.pagopa.pn.bff.generated.openapi.msclient.campaign.api.CampaignsApi"
+            name = "it.pagopa.pn.bff.generated.openapi.msclient.campaign.api.CampaignApi"
     )
-    private CampaignsApi campaignsApi;
+    private CampaignApi campaignApi;
 
     @Test
     void listCampaigns() {
-        when(campaignsApi.getCampaignsBySender(
-                Mockito.eq(UUID.fromString(CampaignMock.SENDER_ID)),
+        when(campaignApi.listCampaignsV1(
+                Mockito.eq(CampaignMock.SENDER_ID),
                 Mockito.eq(10),
-                Mockito.eq("next-page-key")
+                Mockito.eq("next-page-key"),
+                Mockito.isNull()
         )).thenReturn(
                 Mono.just(campaignMock.getCampaignSearchResponseMock())
         );
 
         StepVerifier.create(
                         pnCampaignClient.listCampaigns(
-                                UUID.fromString(CampaignMock.SENDER_ID),
+                                CampaignMock.SENDER_ID,
                                 10,
                                 "next-page-key"
                         )
@@ -54,10 +53,11 @@ class PnCampaignClientTest {
 
     @Test
     void listCampaignsError() {
-        when(campaignsApi.getCampaignsBySender(
-                Mockito.eq(UUID.fromString(CampaignMock.SENDER_ID)),
+        when(campaignApi.listCampaignsV1(
+                Mockito.eq(CampaignMock.SENDER_ID),
                 Mockito.eq(10),
-                Mockito.eq("next-page-key")
+                Mockito.eq("next-page-key"),
+                Mockito.isNull()
         )).thenReturn(
                 Mono.error(
                         new WebClientResponseException(
@@ -72,7 +72,7 @@ class PnCampaignClientTest {
 
         StepVerifier.create(
                         pnCampaignClient.listCampaigns(
-                                UUID.fromString(CampaignMock.SENDER_ID),
+                                CampaignMock.SENDER_ID,
                                 10,
                                 "next-page-key"
                         )
@@ -83,10 +83,9 @@ class PnCampaignClientTest {
 
     @Test
     void getCampaignDetail() {
-        when(campaignsApi.getCampaign(
-                Mockito.eq(CampaignMock.CAMPAIGN_ID),
-                Mockito.eq(UUID.fromString(CampaignMock.SENDER_ID)),
-                Mockito.isNull()
+        when(campaignApi.getCampaignV1(
+                Mockito.eq(CampaignMock.SENDER_ID),
+                Mockito.eq(CampaignMock.CAMPAIGN_ID)
         )).thenReturn(
                 Mono.just(campaignMock.getCampaignDetailMock())
         );
@@ -94,7 +93,7 @@ class PnCampaignClientTest {
         StepVerifier.create(
                         pnCampaignClient.getCampaignDetail(
                                 CampaignMock.CAMPAIGN_ID,
-                                UUID.fromString(CampaignMock.SENDER_ID)
+                                CampaignMock.SENDER_ID
                         )
                 )
                 .expectNext(campaignMock.getCampaignDetailMock())
@@ -103,10 +102,9 @@ class PnCampaignClientTest {
 
     @Test
     void getCampaignDetailError() {
-        when(campaignsApi.getCampaign(
-                Mockito.eq(CampaignMock.CAMPAIGN_ID),
-                Mockito.eq(UUID.fromString(CampaignMock.SENDER_ID)),
-                Mockito.isNull()
+        when(campaignApi.getCampaignV1(
+                Mockito.eq(CampaignMock.SENDER_ID),
+                Mockito.eq(CampaignMock.CAMPAIGN_ID)
         )).thenReturn(
                 Mono.error(
                         new WebClientResponseException(
@@ -122,7 +120,7 @@ class PnCampaignClientTest {
         StepVerifier.create(
                         pnCampaignClient.getCampaignDetail(
                                 CampaignMock.CAMPAIGN_ID,
-                                UUID.fromString(CampaignMock.SENDER_ID)
+                                CampaignMock.SENDER_ID
                         )
                 )
                 .expectError(WebClientResponseException.class)
@@ -131,9 +129,10 @@ class PnCampaignClientTest {
 
     @Test
     void listCampaignsWithoutNextPagesKey() {
-        when(campaignsApi.getCampaignsBySender(
-                Mockito.eq(UUID.fromString(CampaignMock.SENDER_ID)),
+        when(campaignApi.listCampaignsV1(
+                Mockito.eq(CampaignMock.SENDER_ID),
                 Mockito.eq(10),
+                Mockito.isNull(),
                 Mockito.isNull()
         )).thenReturn(
                 Mono.just(campaignMock.getCampaignSearchResponseMock())
@@ -141,13 +140,78 @@ class PnCampaignClientTest {
 
         StepVerifier.create(
                         pnCampaignClient.listCampaigns(
-                                UUID.fromString(CampaignMock.SENDER_ID),
+                                CampaignMock.SENDER_ID,
                                 10,
                                 null
                         )
                 )
                 .expectNext(campaignMock.getCampaignSearchResponseMock())
                 .verifyComplete();
+    }
+
+    @Test
+    void listCampaignsForbidden() {
+        when(campaignApi.listCampaignsV1(
+                Mockito.eq(CampaignMock.SENDER_ID),
+                Mockito.eq(10),
+                Mockito.eq("next-page-key"),
+                Mockito.isNull()
+        )).thenReturn(
+                Mono.error(
+                        new WebClientResponseException(
+                                403,
+                                "Forbidden",
+                                null,
+                                null,
+                                null
+                        )
+                )
+        );
+
+        StepVerifier.create(
+                        pnCampaignClient.listCampaigns(
+                                CampaignMock.SENDER_ID,
+                                10,
+                                "next-page-key"
+                        )
+                )
+                .expectErrorMatches(error ->
+                        error instanceof WebClientResponseException
+                                && ((WebClientResponseException) error)
+                                .getStatusCode().value() == 403
+                )
+                .verify();
+    }
+
+    @Test
+    void getCampaignDetailForbidden() {
+        when(campaignApi.getCampaignV1(
+                Mockito.eq(CampaignMock.SENDER_ID),
+                Mockito.eq(CampaignMock.CAMPAIGN_ID)
+        )).thenReturn(
+                Mono.error(
+                        new WebClientResponseException(
+                                403,
+                                "Forbidden",
+                                null,
+                                null,
+                                null
+                        )
+                )
+        );
+
+        StepVerifier.create(
+                        pnCampaignClient.getCampaignDetail(
+                                CampaignMock.CAMPAIGN_ID,
+                                CampaignMock.SENDER_ID
+                        )
+                )
+                .expectErrorMatches(error ->
+                        error instanceof WebClientResponseException
+                                && ((WebClientResponseException) error)
+                                .getStatusCode().value() == 403
+                )
+                .verify();
     }
 
 }

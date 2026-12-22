@@ -1540,7 +1540,7 @@
                         </configuration>
                     </execution>
 
-                    <!-- OPEN API PN-CAMPAIGN PRIVATE API -->
+                    <!-- OPEN API PN-CAMPAIGN INTERNAL B2B API -->
                     <execution>
                         <phase>generate-resources</phase>
                         <id>generate-client-pn-campaign</id>
@@ -1549,7 +1549,7 @@
                         </goals>
                         <configuration>
                             <inputSpec>
-                                https://raw.githubusercontent.com/pagopa/pn-campaign/424bf40137e02020a86166de017faee75bceacd3/docs/openapi/api-private.yaml
+                                https://raw.githubusercontent.com/pagopa/pn-campaign/2efcbf25d28158e411f39de5f7e0f5e362f284b0/docs/openapi/api-internal-b2b.yaml
                             </inputSpec>
                             <generatorName>java</generatorName>
                             <library>webclient</library>

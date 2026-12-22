@@ -130,7 +130,7 @@ public class PnDeliveryClientPAImpl {
                 preLoadRequest
         );
     }
-    
+
     public Mono<InformalNotificationSearchResponse> searchInformalSentNotifications(
             String xPagopaPnUid,
             it.pagopa.pn.bff.generated.openapi.msclient.delivery_informal_pa_web.model.CxTypeAuthFleet xPagopaPnCxType,

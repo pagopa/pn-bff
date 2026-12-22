@@ -1,7 +1,7 @@
 package it.pagopa.pn.bff.service;
 
 import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.Campaign;
-import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.CampaignSearchResponse;
+import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.CampaignSearchResponseV1;
 import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.RecipientType;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_informal_pa_b2b.model.FullSentInformalNotificationV1;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_informal_pa_b2b.model.NotificationAttachmentDownloadMetadataResponse;
@@ -25,7 +25,6 @@ import reactor.core.publisher.Mono;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -52,8 +51,8 @@ public class InformalNotificationSenderService {
     ) {
         log.info("Get campaigns list - senderId: {}", xPagopaPnCxId);
 
-        Mono<CampaignSearchResponse> campaigns = pnCampaignClient.listCampaigns(
-                UUID.fromString(xPagopaPnCxId),
+        Mono<CampaignSearchResponseV1> campaigns = pnCampaignClient.listCampaigns(
+                xPagopaPnCxId,
                 size,
                 nextPagesKey
         ).onErrorMap(
@@ -80,7 +79,7 @@ public class InformalNotificationSenderService {
         log.info("Get campaign detail with ID: {}", campaignId);
 
         Mono<Campaign> campaignDetail = pnCampaignClient
-                .getCampaignDetail(campaignId, UUID.fromString(xPagopaPnCxId))
+                .getCampaignDetail(campaignId, xPagopaPnCxId)
                 .onErrorMap(WebClientResponseException.class,
                         pnBffExceptionUtility::wrapException);
 
@@ -173,7 +172,7 @@ public class InformalNotificationSenderService {
         ).onErrorMap(WebClientResponseException.class, pnBffExceptionUtility::wrapException);
 
         return informalNotification.flatMap(notification ->
-                pnCampaignClient.getCampaignDetail(notification.getCampaignId(), UUID.fromString(xPagopaPnCxId))
+                pnCampaignClient.getCampaignDetail(notification.getCampaignId(), xPagopaPnCxId)
                         .onErrorMap(WebClientResponseException.class, pnBffExceptionUtility::wrapException)
                         .map(campaignDetail -> InformalNotificationSentMapper.modelMapper.mapSentInformalNotificationDetail(
                                 notification,
@@ -289,7 +288,7 @@ public class InformalNotificationSenderService {
      * filtering the workflow steps by the recipient type of the first recipient.
      * Campaign data is retrieved from pn-campaign.
      * The SEND channel is always added to the resulting list.
-     * If the workflow is null, only the SEND channel is returned.
+     * If the workflow or its steps are null, only the SEND channel is returned.
      *
      * @param campaignDetail - The detail of the campaign
      * @param notification   - The informal notification, used to get the recipient type
@@ -305,10 +304,11 @@ public class InformalNotificationSenderService {
         List<BffNotificationChannelType> channels =
                 new ArrayList<>();
 
-        if (campaignDetail.getWorkflow() != null) {
-            channels = campaignDetail.getWorkflow().stream()
-                    .filter(workflow -> workflow.getRecipientType().contains(recipientType))
-                    .map(workflow -> BffNotificationChannelType.fromValue(workflow.getChannel().getValue()))
+        if (campaignDetail.getWorkflow() != null
+                && campaignDetail.getWorkflow().getSteps() != null) {
+            channels = campaignDetail.getWorkflow().getSteps().stream()
+                    .filter(workflowStep -> workflowStep.getRecipientType().contains(recipientType))
+                    .map(workflowStep -> BffNotificationChannelType.fromValue(workflowStep.getChannel().getValue()))
                     .distinct()
                     .collect(Collectors.toCollection(ArrayList::new));
         }

@@ -18,8 +18,6 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import reactor.test.StepVerifier;
 
-import java.util.UUID;
-
 import static org.mockserver.integration.ClientAndServer.startClientAndServer;
 import static org.mockserver.model.HttpRequest.request;
 import static org.mockserver.model.HttpResponse.response;
@@ -33,7 +31,7 @@ class PnCampaignClientTestIT {
     private static MockServerClient mockServerClient;
 
     private final String campaignsListPath =
-            "/campaign-private/senders/" + CampaignMock.SENDER_ID + "/campaigns";
+            "/campaign/v1/campaigns";
 
     private final String campaignDetailPath =
             campaignsListPath + "/" + CampaignMock.CAMPAIGN_ID;
@@ -71,6 +69,7 @@ class PnCampaignClientTestIT {
         mockServerClient.when(
                 request()
                         .withMethod("GET")
+                        .withHeader("x-pagopa-pn-cx-id", CampaignMock.SENDER_ID)
                         .withPath(campaignsListPath)
                         .withQueryStringParameter("size", "10")
                         .withQueryStringParameter("nextPagesKey", "next-page-key")
@@ -83,7 +82,7 @@ class PnCampaignClientTestIT {
 
         StepVerifier.create(
                         pnCampaignClient.listCampaigns(
-                                UUID.fromString(CampaignMock.SENDER_ID),
+                                CampaignMock.SENDER_ID,
                                 10,
                                 "next-page-key"
                         )
@@ -94,6 +93,7 @@ class PnCampaignClientTestIT {
         mockServerClient.verify(
                 request()
                         .withMethod("GET")
+                        .withHeader("x-pagopa-pn-cx-id", CampaignMock.SENDER_ID)
                         .withPath(campaignsListPath)
                         .withQueryStringParameter("size", "10")
                         .withQueryStringParameter("nextPagesKey", "next-page-key")
@@ -105,6 +105,7 @@ class PnCampaignClientTestIT {
         mockServerClient.when(
                 request()
                         .withMethod("GET")
+                        .withHeader("x-pagopa-pn-cx-id", CampaignMock.SENDER_ID)
                         .withPath(campaignsListPath)
                         .withQueryStringParameter("size", "10")
                         .withQueryStringParameter("nextPagesKey", "next-page-key")
@@ -114,7 +115,7 @@ class PnCampaignClientTestIT {
 
         StepVerifier.create(
                         pnCampaignClient.listCampaigns(
-                                UUID.fromString(CampaignMock.SENDER_ID),
+                                CampaignMock.SENDER_ID,
                                 10,
                                 "next-page-key"
                         )
@@ -125,6 +126,7 @@ class PnCampaignClientTestIT {
         mockServerClient.verify(
                 request()
                         .withMethod("GET")
+                        .withHeader("x-pagopa-pn-cx-id", CampaignMock.SENDER_ID)
                         .withPath(campaignsListPath)
                         .withQueryStringParameter("size", "10")
                         .withQueryStringParameter("nextPagesKey", "next-page-key")
@@ -140,6 +142,7 @@ class PnCampaignClientTestIT {
         mockServerClient.when(
                 request()
                         .withMethod("GET")
+                        .withHeader("x-pagopa-pn-cx-id", CampaignMock.SENDER_ID)
                         .withPath(campaignDetailPath)
         ).respond(
                 response()
@@ -151,7 +154,7 @@ class PnCampaignClientTestIT {
         StepVerifier.create(
                         pnCampaignClient.getCampaignDetail(
                                 CampaignMock.CAMPAIGN_ID,
-                                UUID.fromString(CampaignMock.SENDER_ID)
+                                CampaignMock.SENDER_ID
                         )
                 )
                 .expectNext(campaignMock.getCampaignDetailMock())
@@ -160,6 +163,7 @@ class PnCampaignClientTestIT {
         mockServerClient.verify(
                 request()
                         .withMethod("GET")
+                        .withHeader("x-pagopa-pn-cx-id", CampaignMock.SENDER_ID)
                         .withPath(campaignDetailPath)
         );
     }
@@ -169,6 +173,7 @@ class PnCampaignClientTestIT {
         mockServerClient.when(
                 request()
                         .withMethod("GET")
+                        .withHeader("x-pagopa-pn-cx-id", CampaignMock.SENDER_ID)
                         .withPath(campaignDetailPath)
         ).respond(
                 response().withStatusCode(404)
@@ -177,7 +182,7 @@ class PnCampaignClientTestIT {
         StepVerifier.create(
                         pnCampaignClient.getCampaignDetail(
                                 CampaignMock.CAMPAIGN_ID,
-                                UUID.fromString(CampaignMock.SENDER_ID)
+                                CampaignMock.SENDER_ID
                         )
                 )
                 .expectError(WebClientResponseException.NotFound.class)
@@ -186,6 +191,7 @@ class PnCampaignClientTestIT {
         mockServerClient.verify(
                 request()
                         .withMethod("GET")
+                        .withHeader("x-pagopa-pn-cx-id", CampaignMock.SENDER_ID)
                         .withPath(campaignDetailPath)
         );
     }
@@ -199,6 +205,7 @@ class PnCampaignClientTestIT {
         mockServerClient.when(
                 request()
                         .withMethod("GET")
+                        .withHeader("x-pagopa-pn-cx-id", CampaignMock.SENDER_ID)
                         .withPath(campaignsListPath)
                         .withQueryStringParameter("size", "10")
         ).respond(
@@ -210,7 +217,7 @@ class PnCampaignClientTestIT {
 
         StepVerifier.create(
                         pnCampaignClient.listCampaigns(
-                                UUID.fromString(CampaignMock.SENDER_ID),
+                                CampaignMock.SENDER_ID,
                                 10,
                                 null
                         )
@@ -221,6 +228,7 @@ class PnCampaignClientTestIT {
         mockServerClient.verify(
                 request()
                         .withMethod("GET")
+                        .withHeader("x-pagopa-pn-cx-id", CampaignMock.SENDER_ID)
                         .withPath(campaignsListPath)
                         .withQueryStringParameter("size", "10")
         );

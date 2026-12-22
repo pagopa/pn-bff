@@ -1,36 +1,34 @@
 package it.pagopa.pn.bff.pnclient.campaign;
 
-import it.pagopa.pn.bff.generated.openapi.msclient.campaign.api.CampaignsApi;
-import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.CampaignSearchResponse;
+import it.pagopa.pn.bff.generated.openapi.msclient.campaign.api.CampaignApi;
 import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.Campaign;
+import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.CampaignSearchResponseV1;
 import lombok.CustomLog;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
-
-import java.util.UUID;
 
 @Component
 @CustomLog
 @RequiredArgsConstructor
 public class PnCampaignClient {
 
-    private final CampaignsApi campaignsApi;
+    private final CampaignApi campaignApi;
 
-    public Mono<CampaignSearchResponse> listCampaigns(
-            UUID senderId,
+    public Mono<CampaignSearchResponseV1> listCampaigns(
+            String cxId,
             Integer size,
             String nextPagesKey
     ) {
-
-        return campaignsApi.getCampaignsBySender(
-                senderId,
+        return campaignApi.listCampaignsV1(
+                cxId,
                 size,
-                nextPagesKey
+                nextPagesKey,
+                null
         );
     }
 
-    public Mono<Campaign> getCampaignDetail(String campaignId, UUID senderId) {
-        return campaignsApi.getCampaign(campaignId, senderId, null);
+    public Mono<Campaign> getCampaignDetail(String campaignId, String cxId) {
+        return campaignApi.getCampaignV1(cxId, campaignId);
     }
 }
