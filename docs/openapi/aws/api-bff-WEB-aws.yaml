@@ -2,7 +2,7 @@ openapi: 3.0.1
 info:
   title: >-
     ${stageVariables.ProjectName}-${stageVariables.MicroServiceUniqueName}-${stageVariables.IntendedUsage}
-  version: 12PAsSqV19AjB1jbcldKbQkTRxE01Qc4ixS1h7W+TIo=
+  version: 1qnIinMe2uWi6TLcPSqdCy5sfHPhthGNCR7lUDaU3dY=
 servers:
   - url: https://${stageVariables.DnsName}/{basePath}
     variables:
@@ -8116,6 +8116,9 @@ components:
         delivered:
           type: boolean
           description: Indica se la comunicazione è stata consegnata al destinatario
+        paid:
+          type: boolean
+          description: Indica se la comunicazione è stata pagata
     FullNotificationSearchRow:
       description: >-
         Riga di risultato della ricerca di notifiche completa (legali e
