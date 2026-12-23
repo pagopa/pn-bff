@@ -440,16 +440,20 @@ public class NotificationDetailUtility {
                 acceptedStatusItems = new ArrayList<>();
             }
 
-            // set deliveryMode for DELIVERED status using deliveryMode determined from steps
-            if (status.getStatus().equals(BffNotificationStatus.DELIVERED) && deliveryMode != null) {
-                status.setDeliveryMode(deliveryMode);
-            }
-
             // set recipient for VIEWED status
             if (status.getStatus().equals(BffNotificationStatus.VIEWED)) {
                 String recipient = getRecipientFromViewedSteps(status.getSteps());
                 if (recipient != null) {
                     status.setRecipient(recipient);
+                }
+            }
+        }
+
+        // set deliveryMode for DELIVERED statuses after processing all steps
+        if (deliveryMode != null) {
+            for (BffNotificationStatusHistory status : bffFullNotificationV1.getNotificationStatusHistory()) {
+                if (status.getStatus().equals(BffNotificationStatus.DELIVERED)) {
+                    status.setDeliveryMode(deliveryMode);
                 }
             }
         }
