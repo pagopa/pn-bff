@@ -2,7 +2,7 @@ openapi: 3.0.1
 info:
   title: >-
     ${stageVariables.ProjectName}-${stageVariables.MicroServiceUniqueName}-${stageVariables.IntendedUsage}
-  version: 1qnIinMe2uWi6TLcPSqdCy5sfHPhthGNCR7lUDaU3dY=
+  version: GKlF6Di/6N5HXth+HSwcOLZ0pFvi+OCawokiqVyI2CY=
 servers:
   - url: https://${stageVariables.DnsName}/{basePath}
     variables:
@@ -4478,6 +4478,77 @@ paths:
       x-amazon-apigateway-integration:
         uri: >-
           http://${stageVariables.ApplicationLoadBalancerDomain}:8080/${stageVariables.ServiceApiPath}/v1/notifications/informal/campaigns/{campaignId}
+        connectionId: ${stageVariables.NetworkLoadBalancerLink}
+        httpMethod: ANY
+        requestParameters:
+          integration.request.path.campaignId: method.request.path.campaignId
+        passthroughBehavior: when_no_match
+        connectionType: VPC_LINK
+        timeoutInMillis: 29000
+        type: http_proxy
+  /v1/notifications/informal/campaigns/{campaignId}/statistics:
+    get:
+      summary: 'Mittente: Statistiche Campagna'
+      tags:
+        - SenderInformalNotifications
+      operationId: getCampaignStatisticsV1
+      x-pn-allowed-cx-types:
+        - PA
+      security:
+        - pn-auth-fleet_jwtAuthorizer_openapi: []
+      parameters:
+        - $ref: '#/components/parameters/CampaignIdParam'
+      responses:
+        '200':
+          description: Statistiche Campagna
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BffCampaignStatisticsResponseV1'
+        '400':
+          description: Bad request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      x-amazon-apigateway-integration:
+        uri: >-
+          http://${stageVariables.ApplicationLoadBalancerDomain}:8080/${stageVariables.ServiceApiPath}/v1/notifications/informal/campaigns/{campaignId}/statistics
+        connectionId: ${stageVariables.NetworkLoadBalancerLink}
+        httpMethod: ANY
+        requestParameters:
+          integration.request.header.x-pagopa-pn-cx-id: context.authorizer.cx_id
+          integration.request.header.x-pagopa-pn-cx-role: context.authorizer.cx_role
+          integration.request.header.x-pagopa-pn-uid: context.authorizer.uid
+          integration.request.header.x-pagopa-pn-jti: context.authorizer.cx_jti
+          integration.request.header.x-pagopa-pn-cx-type: context.authorizer.cx_type
+          integration.request.header.x-pagopa-pn-cx-groups: context.authorizer.cx_groups
+          integration.request.header.x-pagopa-pn-src-ch-details: context.authorizer.sourceChannelDetails
+          integration.request.header.x-pagopa-pn-src-ch: context.authorizer.sourceChannel
+          integration.request.path.campaignId: method.request.path.campaignId
+        passthroughBehavior: when_no_match
+        connectionType: VPC_LINK
+        timeoutInMillis: 29000
+        type: http_proxy
+    options:
+      operationId: >-
+        Options for /v1/notifications/informal/campaigns/{campaignId}/statistics
+        API CORS
+      x-amazon-apigateway-integration:
+        uri: >-
+          http://${stageVariables.ApplicationLoadBalancerDomain}:8080/${stageVariables.ServiceApiPath}/v1/notifications/informal/campaigns/{campaignId}/statistics
         connectionId: ${stageVariables.NetworkLoadBalancerLink}
         httpMethod: ANY
         requestParameters:
@@ -10596,6 +10667,49 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ChannelType'
+    BffCampaignViewedStatsV1:
+      type: object
+      required:
+        - firstViewedCount
+      properties:
+        firstViewedCount:
+          type: number
+    BffCampaignStatsV1:
+      type: object
+      required:
+        - totalCount
+        - totalRefusedCount
+        - sentOnChannelCount
+        - deliveredCount
+        - viewedCount
+        - viewed
+      properties:
+        totalCount:
+          type: number
+        totalRefusedCount:
+          type: number
+        sentOnChannelCount:
+          type: number
+        deliveredCount:
+          type: number
+        viewedCount:
+          type: number
+        viewed:
+          $ref: '#/components/schemas/BffCampaignViewedStatsV1'
+    BffCampaignStatisticsResponseV1:
+      type: object
+      required:
+        - campaignId
+        - stats
+        - lastCompletedTimestamp
+      properties:
+        campaignId:
+          type: string
+        stats:
+          $ref: '#/components/schemas/BffCampaignStatsV1'
+        lastCompletedTimestamp:
+          type: string
+          format: date-time
     BffInformalSenderNotificationSearchRow:
       type: object
       properties:
