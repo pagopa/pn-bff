@@ -1,6 +1,7 @@
 package it.pagopa.pn.bff.pnclient.campaign;
 
 import it.pagopa.pn.bff.generated.openapi.msclient.campaign.api.CampaignApi;
+import it.pagopa.pn.bff.generated.openapi.msclient.campaign_web.api.CampaignStatisticsApi;
 import it.pagopa.pn.bff.mocks.CampaignMock;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,6 +29,10 @@ class PnCampaignClientTest {
             name = "it.pagopa.pn.bff.generated.openapi.msclient.campaign.api.CampaignApi"
     )
     private CampaignApi campaignApi;
+    @MockBean(
+            name = "it.pagopa.pn.bff.generated.openapi.msclient.campaign_web.api.CampaignStatisticsApi"
+    )
+    private CampaignStatisticsApi campaignStatisticsApi;
 
     @Test
     void listCampaigns() {
@@ -214,4 +219,52 @@ class PnCampaignClientTest {
                 .verify();
     }
 
+    @Test
+    void getCampaignStatistics() {
+        when(campaignStatisticsApi.getCampaignStatistics(
+                Mockito.eq(CampaignMock.SENDER_ID),
+                Mockito.eq(CampaignMock.CAMPAIGN_ID)
+        )).thenReturn(
+                Mono.just(campaignMock.getCampaignStatisticsResponseMock())
+        );
+
+        StepVerifier.create(
+                        pnCampaignClient.getCampaignStatistics(
+                                CampaignMock.CAMPAIGN_ID,
+                                CampaignMock.SENDER_ID
+                        )
+                )
+                .expectNext(campaignMock.getCampaignStatisticsResponseMock())
+                .verifyComplete();
+    }
+
+    @Test
+    void getCampaignStatisticsError() {
+        when(campaignStatisticsApi.getCampaignStatistics(
+                Mockito.eq(CampaignMock.SENDER_ID),
+                Mockito.eq(CampaignMock.CAMPAIGN_ID)
+        )).thenReturn(
+                Mono.error(
+                        new WebClientResponseException(
+                                404,
+                                "Not Found",
+                                null,
+                                null,
+                                null
+                        )
+                )
+        );
+
+        StepVerifier.create(
+                        pnCampaignClient.getCampaignStatistics(
+                                CampaignMock.CAMPAIGN_ID,
+                                CampaignMock.SENDER_ID
+                        )
+                )
+                .expectErrorMatches(error ->
+                        error instanceof WebClientResponseException exception
+                                && exception.getStatusCode().value() == 404
+                )
+                .verify();
+    }
 }

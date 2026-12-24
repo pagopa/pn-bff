@@ -1,6 +1,7 @@
 package it.pagopa.pn.bff.mocks;
 
 import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.*;
+import it.pagopa.pn.bff.generated.openapi.msclient.campaign_web.model.*;
 
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -63,5 +64,40 @@ public class CampaignMock {
                                         .desiredFeedback(Set.of(DesiredFeedbackType.RECEIVED))
                                         .sensitiveContent(false)
                         )));
+    }
+
+    public CampaignStatisticsResponse getCampaignStatisticsResponseMock() {
+        return new CampaignStatisticsResponse()
+                .campaignId(CAMPAIGN_ID)
+                .lastCompletedTimestamp(
+                        OffsetDateTime.parse("2026-06-08T19:13:00Z")
+                )
+                .stats(new CampaignStats()
+                        .totalCount(10000)
+                        .totalRefusedCount(100)
+                        .sentOnChannelCount(8000)
+                        .deliveredCount(6000)
+                        .undeliverableCount(500)
+                        .workflowDoneCount(6500)
+                        .viewedCount(4500)
+                        .paidCount(1000)
+                        .sentOnChannel(new CampaignStatsSentOnChannel()
+                                .digital(new CampaignStatsSentOnChannelDigital()
+                                        .IO(5000)
+                                        .EMAIL(2000)
+                                        .PEC(1500)
+                                        .SMS(500))
+                                .analog(new CampaignStatsSentOnChannelAnalog()
+                                        .RS(1000)))
+                        .delivered(new CampaignStatsDelivered()
+                                .IO(4000)
+                                .EMAIL(1500)
+                                .PEC(1000)
+                                .SMS(300)
+                                .ANALOG(700))
+                        .viewed(new CampaignStatsViewed()
+                                .IO(3000)
+                                .SEND(1500)
+                                .firstViewedCount(4000)));
     }
 }

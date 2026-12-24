@@ -30,6 +30,8 @@ class InformalNotificationSenderControllerTest {
 
     private static final String INFORMAL_CAMPAIGNS_PATH =
             "/bff/v1/notifications/informal/campaigns";
+    private static final String CAMPAIGN_STATISTICS_PATH =
+            INFORMAL_CAMPAIGNS_PATH + "/{campaignId}/statistics";
 
     private static final Integer SIZE = 10;
     private static final String NEXT_PAGES_KEY = "next-page-key";
@@ -169,6 +171,63 @@ class InformalNotificationSenderControllerTest {
                 .isNotFound();
 
         Mockito.verify(informalNotificationSenderService).getCampaignDetail(
+                CampaignMock.CAMPAIGN_ID,
+                UserMock.PN_CX_ID
+        );
+    }
+
+    @Test
+    void getCampaignStatistics() {
+        BffCampaignStatisticsResponseV1 response =
+                CampaignMapper.modelMapper.mapCampaignStatistics(
+                        campaignMock.getCampaignStatisticsResponseMock()
+                );
+
+        Mockito.when(informalNotificationSenderService.getCampaignStatistics(
+                Mockito.eq(CampaignMock.CAMPAIGN_ID),
+                Mockito.eq(UserMock.PN_CX_ID)
+        )).thenReturn(Mono.just(response));
+
+        webTestClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path(CAMPAIGN_STATISTICS_PATH)
+                        .build(CampaignMock.CAMPAIGN_ID))
+                .accept(MediaType.APPLICATION_JSON)
+                .header(PnBffRestConstants.CX_ID_HEADER, UserMock.PN_CX_ID)
+                .exchange()
+                .expectStatus()
+                .isOk()
+                .expectBody(BffCampaignStatisticsResponseV1.class)
+                .isEqualTo(response);
+
+        Mockito.verify(informalNotificationSenderService).getCampaignStatistics(
+                CampaignMock.CAMPAIGN_ID,
+                UserMock.PN_CX_ID
+        );
+    }
+
+    @Test
+    void getCampaignStatisticsError() {
+        Mockito.when(informalNotificationSenderService.getCampaignStatistics(
+                Mockito.eq(CampaignMock.CAMPAIGN_ID),
+                Mockito.eq(UserMock.PN_CX_ID)
+        )).thenReturn(
+                Mono.error(new PnBffException(
+                        "Not Found", "Not Found", 404, "NOT_FOUND"
+                ))
+        );
+
+        webTestClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path(CAMPAIGN_STATISTICS_PATH)
+                        .build(CampaignMock.CAMPAIGN_ID))
+                .accept(MediaType.APPLICATION_JSON)
+                .header(PnBffRestConstants.CX_ID_HEADER, UserMock.PN_CX_ID)
+                .exchange()
+                .expectStatus()
+                .isNotFound();
+
+        Mockito.verify(informalNotificationSenderService).getCampaignStatistics(
                 CampaignMock.CAMPAIGN_ID,
                 UserMock.PN_CX_ID
         );

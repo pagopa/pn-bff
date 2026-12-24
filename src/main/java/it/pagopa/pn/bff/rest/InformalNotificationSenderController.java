@@ -68,6 +68,29 @@ public class InformalNotificationSenderController implements SenderInformalNotif
     }
 
     /**
+     * Get the statistics of a campaign
+     *
+     * @param campaignId    - The ID of the campaign
+     * @param xPagopaPnCxId - Public Administration id
+     * @return the statistics of the requested campaign
+     */
+    @Override
+    public Mono<ResponseEntity<BffCampaignStatisticsResponseV1>> getCampaignStatisticsV1(
+            String campaignId,
+            String xPagopaPnCxId,
+            final ServerWebExchange exchange) {
+
+        Mono<BffCampaignStatisticsResponseV1> campaignStatistics = informalNotificationSenderService.getCampaignStatistics(
+                campaignId,
+                xPagopaPnCxId
+        );
+
+        return campaignStatistics.map(response ->
+                ResponseEntity.status(HttpStatus.OK).body(response)
+        );
+    }
+
+    /**
      * Get the list of informal notifications of a campaign
      *
      * @param xPagopaPnUid      user id

@@ -2,6 +2,7 @@ package it.pagopa.pn.bff.config;
 
 import it.pagopa.pn.bff.generated.openapi.msclient.apikey_pa.api.ApiKeysApi;
 import it.pagopa.pn.bff.generated.openapi.msclient.campaign.api.CampaignApi;
+import it.pagopa.pn.bff.generated.openapi.msclient.campaign_web.api.CampaignStatisticsApi;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_b2b_pa.api.NewNotificationApi;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_b2b_pa.api.SenderReadB2BApi;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_informal_pa_b2b.api.SenderReadInformalNotificationB2BApi;
@@ -331,6 +332,22 @@ public class MsClientConfig extends CommonBaseClient {
                         initWebClient(it.pagopa.pn.bff.generated.openapi.msclient.campaign.ApiClient.buildWebClientBuilder()));
         apiClient.setBasePath(cfg.getCampaignBaseUrl());
         return new CampaignApi(apiClient);
+    }
+
+    @Bean
+    @Primary
+    CampaignStatisticsApi campaignStatisticsApi(PnBffConfigs cfg) {
+        it.pagopa.pn.bff.generated.openapi.msclient.campaign_web.ApiClient apiClient =
+                new it.pagopa.pn.bff.generated.openapi.msclient.campaign_web.ApiClient(
+                        initWebClient(
+                                it.pagopa.pn.bff.generated.openapi.msclient.campaign_web.ApiClient
+                                        .buildWebClientBuilder()
+                        )
+                );
+
+        apiClient.setBasePath(cfg.getCampaignBaseUrl());
+
+        return new CampaignStatisticsApi(apiClient);
     }
 
     @Bean

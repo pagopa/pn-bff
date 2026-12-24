@@ -35,6 +35,52 @@ components:
           items:
             $ref: "https://raw.githubusercontent.com/pagopa/pn-delivery/5b2fe16488690eab3c9ad6198c079eec00ba0de0/docs/openapi/api-internal-web-campaign.yaml#/components/schemas/ChannelType"
 
+    BffCampaignStatisticsResponseV1:
+      type: object
+      required:
+        - campaignId
+        - stats
+        - lastCompletedTimestamp
+      properties:
+        campaignId:
+          type: string
+        stats:
+          $ref: '#/components/schemas/BffCampaignStatsV1'
+        lastCompletedTimestamp:
+          type: string
+          format: date-time
+
+    BffCampaignStatsV1:
+      type: object
+      required:
+        - totalCount
+        - totalRefusedCount
+        - sentOnChannelCount
+        - deliveredCount
+        - viewedCount
+        - viewed
+      properties:
+        totalCount:
+          type: integer
+        totalRefusedCount:
+          type: integer
+        sentOnChannelCount:
+          type: integer
+        deliveredCount:
+          type: integer
+        viewedCount:
+          type: integer
+        viewed:
+          $ref: '#/components/schemas/BffCampaignViewedStatsV1'
+
+    BffCampaignViewedStatsV1:
+      type: object
+      required:
+        - firstViewedCount
+      properties:
+        firstViewedCount:
+          type: integer
+
     BffFullInformalNotificationV1:
       description: Dettaglio notifica bonaria esposto al frontend del destinatario.
       type: object
