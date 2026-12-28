@@ -172,6 +172,7 @@ public class PnDeliveryClientPAImpl {
             List<InformalNotificationStatusV1>  status,
             Boolean viewed,
             Boolean delivered,
+            Boolean paid,
             Integer size,
             String nextPagesKey
     ) {
@@ -191,6 +192,7 @@ public class PnDeliveryClientPAImpl {
                 status,
                 viewed,
                 delivered,
+                paid,
                 size,
                 nextPagesKey
         );
