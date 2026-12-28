@@ -14,7 +14,6 @@ components:
         - description
         - startDate
         - campaignStatus
-        - serviceName
         - channels
       properties:
         campaignId:

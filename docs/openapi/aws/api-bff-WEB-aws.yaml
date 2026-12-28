@@ -2,7 +2,7 @@ openapi: 3.0.1
 info:
   title: >-
     ${stageVariables.ProjectName}-${stageVariables.MicroServiceUniqueName}-${stageVariables.IntendedUsage}
-  version: 1qnIinMe2uWi6TLcPSqdCy5sfHPhthGNCR7lUDaU3dY=
+  version: h8vEimCz0axMzKz2eXQs88UJ6sB3HaMvw+mkuPlG+0Y=
 servers:
   - url: https://${stageVariables.DnsName}/{basePath}
     variables:
@@ -10576,7 +10576,6 @@ components:
         - description
         - startDate
         - campaignStatus
-        - serviceName
         - channels
       properties:
         campaignId:
