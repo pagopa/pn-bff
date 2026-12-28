@@ -3,6 +3,7 @@ package it.pagopa.pn.bff.service;
 import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.Campaign;
 import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.CampaignSearchResponseV1;
 import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.RecipientType;
+import it.pagopa.pn.bff.generated.openapi.msclient.campaign_web.model.CampaignStatisticsResponse;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_informal_pa_b2b.model.FullSentInformalNotificationV1;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_informal_pa_b2b.model.NotificationAttachmentDownloadMetadataResponse;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_informal_pa_web.model.InformalNotificationSearchResponse;
@@ -84,6 +85,27 @@ public class InformalNotificationSenderService {
                         pnBffExceptionUtility::wrapException);
 
         return campaignDetail.map(CampaignMapper.modelMapper::mapCampaignDetail);
+    }
+
+    /**
+     * Get the statistics of a campaign
+     *
+     * @param campaignId    - The ID of the campaign
+     * @param xPagopaPnCxId - Public Administration id
+     * @return the statistics of the requested campaign
+     */
+    public Mono<BffCampaignStatisticsResponseV1> getCampaignStatistics(
+            String campaignId,
+            String xPagopaPnCxId
+    ) {
+        log.info("Get campaign statistics with ID: {}", campaignId);
+
+        Mono<CampaignStatisticsResponse> campaignStatistics = pnCampaignClient
+                .getCampaignStatistics(campaignId, xPagopaPnCxId)
+                .onErrorMap(WebClientResponseException.class,
+                        pnBffExceptionUtility::wrapException);
+
+        return campaignStatistics.map(CampaignMapper.modelMapper::mapCampaignStatistics);
     }
 
     /**

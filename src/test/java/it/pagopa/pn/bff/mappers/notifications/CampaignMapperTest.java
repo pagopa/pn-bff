@@ -5,12 +5,10 @@ import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.CampaignSearch
 import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.ChannelType;
 import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.Workflow;
 import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.WorkflowStep;
+import it.pagopa.pn.bff.generated.openapi.msclient.campaign_web.model.CampaignStatisticsResponse;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_informal_pa_web.model.InformalNotificationSearchResponse;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_informal_pa_web.model.InformalNotificationSearchRow;
-import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.BffCampaignDetailResponseV1;
-import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.BffCampaignSearchResponseV1;
-import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.BffInformalSenderNotificationSearchResponse;
-import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.BffInformalSenderNotificationSearchRow;
+import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.*;
 import it.pagopa.pn.bff.mocks.CampaignMock;
 import it.pagopa.pn.bff.mocks.InformalNotificationSearchMock;
 import org.junit.jupiter.api.Test;
@@ -213,6 +211,41 @@ public class CampaignMapperTest {
 
         assertNotNull(result);
         assertNull(result.getServiceName());
+    }
+
+    @Test
+    void testMapCampaignStatistics() {
+        CampaignStatisticsResponse campaignStatistics =
+                campaignMock.getCampaignStatisticsResponseMock();
+
+        BffCampaignStatisticsResponseV1 result =
+                CampaignMapper.modelMapper.mapCampaignStatistics(campaignStatistics);
+
+        assertNotNull(result);
+        assertEquals(campaignStatistics.getCampaignId(), result.getCampaignId());
+        assertEquals(campaignStatistics.getLastCompletedTimestamp(),
+                result.getLastCompletedTimestamp());
+
+        assertNotNull(result.getStats());
+        assertEquals(campaignStatistics.getStats().getTotalCount(),
+                result.getStats().getTotalCount());
+        assertEquals(campaignStatistics.getStats().getTotalRefusedCount(),
+                result.getStats().getTotalRefusedCount());
+        assertEquals(campaignStatistics.getStats().getSentOnChannelCount(),
+                result.getStats().getSentOnChannelCount());
+        assertEquals(campaignStatistics.getStats().getDeliveredCount(),
+                result.getStats().getDeliveredCount());
+        assertEquals(campaignStatistics.getStats().getViewedCount(),
+                result.getStats().getViewedCount());
+
+        assertNotNull(result.getStats().getViewed());
+        assertEquals(campaignStatistics.getStats().getViewed().getFirstViewedCount(),
+                result.getStats().getViewed().getFirstViewedCount());
+    }
+
+    @Test
+    void testMapCampaignStatisticsWithNullResponse() {
+        assertNull(CampaignMapper.modelMapper.mapCampaignStatistics(null));
     }
 
     @Test

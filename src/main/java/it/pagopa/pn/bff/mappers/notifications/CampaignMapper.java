@@ -4,11 +4,9 @@ import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.Campaign;
 import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.CampaignSearchResponseV1;
 import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.Workflow;
 import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.WorkflowStep;
+import it.pagopa.pn.bff.generated.openapi.msclient.campaign_web.model.CampaignStatisticsResponse;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_informal_pa_web.model.InformalNotificationSearchResponse;
-import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.BffCampaignDetailResponseV1;
-import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.BffCampaignSearchResponseV1;
-import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.BffInformalSenderNotificationSearchResponse;
-import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.ChannelType;
+import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.*;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Named;
@@ -53,6 +51,16 @@ public interface CampaignMapper {
     @Mapping(source = "status", target = "campaignStatus")
     @Mapping(source = "ioInfo.serviceName", target = "serviceName")
     BffCampaignDetailResponseV1 mapCampaignDetail(Campaign campaign);
+
+    /**
+     * Maps a CampaignStatisticsResponse to a BffCampaignStatisticsResponseV1
+     *
+     * @param campaignStatisticsResponse the CampaignStatisticsResponse to map
+     * @return the mapped BffCampaignStatisticsResponseV1
+     */
+    BffCampaignStatisticsResponseV1 mapCampaignStatistics(
+            CampaignStatisticsResponse campaignStatisticsResponse
+    );
 
     /**
      * Maps the workflow steps to the list of campaign channels

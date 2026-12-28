@@ -9,19 +9,12 @@ import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.DesiredFeedbac
 import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.RecipientType;
 import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.Workflow;
 import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.WorkflowStep;
+import it.pagopa.pn.bff.generated.openapi.msclient.campaign_web.model.CampaignStatisticsResponse;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_informal_pa_b2b.model.FullInformalNotificationRecipientV1;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_informal_pa_b2b.model.FullSentInformalNotificationV1;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_informal_pa_b2b.model.NotificationAttachmentDownloadMetadataResponse;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_informal_pa_web.model.InformalNotificationSearchResponse;
-import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.BffCampaignDetailResponseV1;
-import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.BffCampaignSearchResponseV1;
-import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.BffChannelDeliveryStatusV1;
-import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.BffDocumentDownloadMetadataResponse;
-import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.BffFullSentInformalNotificationTimelineV1;
-import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.BffFullSentInformalNotificationV1;
-import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.BffInformalSenderNotificationSearchResponse;
-import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.BffNotificationChannelType;
-import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.CxTypeAuthFleet;
+import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.*;
 import it.pagopa.pn.bff.mappers.notifications.CampaignMapper;
 import it.pagopa.pn.bff.mappers.notifications.InformalNotificationSentMapper;
 import it.pagopa.pn.bff.mappers.notifications.InformalNotificationTimelineMapper;
@@ -247,6 +240,63 @@ class InformalNotificationSenderServiceTest {
                                 && ((PnBffException) throwable)
                                 .getProblem()
                                 .getStatus() == 403
+                )
+                .verify();
+    }
+
+    @Test
+    void getCampaignStatistics() {
+        CampaignStatisticsResponse campaignStatisticsResponse =
+                campaignMock.getCampaignStatisticsResponseMock();
+
+        when(pnCampaignClient.getCampaignStatistics(
+                Mockito.eq(CampaignMock.CAMPAIGN_ID),
+                Mockito.eq(CampaignMock.SENDER_ID)
+        )).thenReturn(Mono.just(campaignStatisticsResponse));
+
+        BffCampaignStatisticsResponseV1 expected =
+                CampaignMapper.modelMapper.mapCampaignStatistics(
+                        campaignStatisticsResponse
+                );
+
+        Mono<BffCampaignStatisticsResponseV1> result =
+                informalNotificationSenderService.getCampaignStatistics(
+                        CampaignMock.CAMPAIGN_ID,
+                        CampaignMock.SENDER_ID
+                );
+
+        StepVerifier.create(result)
+                .expectNext(expected)
+                .verifyComplete();
+    }
+
+    @Test
+    void getCampaignStatisticsError() {
+        when(pnCampaignClient.getCampaignStatistics(
+                Mockito.eq(CampaignMock.CAMPAIGN_ID),
+                Mockito.eq(CampaignMock.SENDER_ID)
+        )).thenReturn(
+                Mono.error(
+                        new WebClientResponseException(
+                                404,
+                                "Not Found",
+                                null,
+                                null,
+                                null
+                        )
+                )
+        );
+
+        Mono<BffCampaignStatisticsResponseV1> result =
+                informalNotificationSenderService.getCampaignStatistics(
+                        CampaignMock.CAMPAIGN_ID,
+                        CampaignMock.SENDER_ID
+                );
+
+        StepVerifier.create(result)
+                .expectErrorMatches(throwable ->
+                        throwable instanceof PnBffException exception
+                                && exception.getProblem().getStatus() == 404
                 )
                 .verify();
     }

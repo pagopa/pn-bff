@@ -35,6 +35,8 @@ class PnCampaignClientTestIT {
 
     private final String campaignDetailPath =
             campaignsListPath + "/" + CampaignMock.CAMPAIGN_ID;
+    private final String campaignStatisticsPath =
+            campaignDetailPath + "/statistics";
 
     private final CampaignMock campaignMock = new CampaignMock();
 
@@ -193,6 +195,69 @@ class PnCampaignClientTestIT {
                         .withMethod("GET")
                         .withHeader("x-pagopa-pn-cx-id", CampaignMock.SENDER_ID)
                         .withPath(campaignDetailPath)
+        );
+    }
+
+    @Test
+    void getCampaignStatistics() throws JsonProcessingException {
+        String response = objectMapper.writeValueAsString(
+                campaignMock.getCampaignStatisticsResponseMock()
+        );
+
+        mockServerClient.when(
+                request()
+                        .withMethod("GET")
+                        .withHeader("x-pagopa-pn-cx-id", CampaignMock.SENDER_ID)
+                        .withPath(campaignStatisticsPath)
+        ).respond(
+                response()
+                        .withStatusCode(200)
+                        .withContentType(MediaType.APPLICATION_JSON)
+                        .withBody(response)
+        );
+
+        StepVerifier.create(
+                        pnCampaignClient.getCampaignStatistics(
+                                CampaignMock.CAMPAIGN_ID,
+                                CampaignMock.SENDER_ID
+                        )
+                )
+                .expectNext(campaignMock.getCampaignStatisticsResponseMock())
+                .verifyComplete();
+
+        mockServerClient.verify(
+                request()
+                        .withMethod("GET")
+                        .withHeader("x-pagopa-pn-cx-id", CampaignMock.SENDER_ID)
+                        .withPath(campaignStatisticsPath)
+        );
+    }
+
+    @Test
+    void getCampaignStatisticsError() {
+        mockServerClient.when(
+                request()
+                        .withMethod("GET")
+                        .withHeader("x-pagopa-pn-cx-id", CampaignMock.SENDER_ID)
+                        .withPath(campaignStatisticsPath)
+        ).respond(
+                response().withStatusCode(404)
+        );
+
+        StepVerifier.create(
+                        pnCampaignClient.getCampaignStatistics(
+                                CampaignMock.CAMPAIGN_ID,
+                                CampaignMock.SENDER_ID
+                        )
+                )
+                .expectError(WebClientResponseException.NotFound.class)
+                .verify();
+
+        mockServerClient.verify(
+                request()
+                        .withMethod("GET")
+                        .withHeader("x-pagopa-pn-cx-id", CampaignMock.SENDER_ID)
+                        .withPath(campaignStatisticsPath)
         );
     }
 
