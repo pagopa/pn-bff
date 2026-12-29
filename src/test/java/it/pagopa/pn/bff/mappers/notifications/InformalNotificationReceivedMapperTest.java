@@ -2,7 +2,8 @@ package it.pagopa.pn.bff.mappers.notifications;
 
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_recipient.model.FullReceivedInformalNotificationV1;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_recipient.model.InformalTimelineElementV1;
-import it.pagopa.pn.bff.generated.openapi.msclient.delivery_recipient.model.SenderContactInfo;
+import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.Contact;
+import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.BffSenderContactV1;
 import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.BffFullInformalNotificationV1;
 import it.pagopa.pn.bff.mocks.InformalNotificationDetailMock;
 import org.junit.jupiter.api.Test;
@@ -88,22 +89,92 @@ class InformalNotificationReceivedMapperTest {
     }
 
     @Test
-    void testMapSenderContacts() {
-        SenderContactInfo senderContacts = new SenderContactInfo()
-                .senderId(InformalNotificationDetailMock.SENDER_PA_ID)
+    void testMapSenderContact() {
+        Contact senderContact = new Contact()
                 .email("sender@example.com")
                 .pec("sender@pec.example.com")
                 .phone("+390212345678")
-                .site("https://example.com");
+                .web("https://example.com");
 
-        it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.SenderContactInfo result =
-                InformalNotificationReceivedMapper.modelMapper.mapSenderContacts(senderContacts);
+        BffSenderContactV1 result =
+                InformalNotificationReceivedMapper.modelMapper.mapSenderContact(senderContact);
 
         assertNotNull(result);
-        assertEquals(senderContacts.getSenderId(), result.getSenderId());
-        assertEquals(senderContacts.getEmail(), result.getEmail());
-        assertEquals(senderContacts.getPec(), result.getPec());
-        assertEquals(senderContacts.getPhone(), result.getPhone());
-        assertEquals(senderContacts.getSite(), result.getSite());
+        assertEquals(senderContact.getEmail(), result.getEmail());
+        assertEquals(senderContact.getPec(), result.getPec());
+        assertEquals(senderContact.getPhone(), result.getPhone());
+        assertEquals(senderContact.getWeb(), result.getSite());
+    }
+
+    @Test
+    void testMapSenderContactNull() {
+        BffSenderContactV1 result =
+                InformalNotificationReceivedMapper.modelMapper.mapSenderContact(null);
+
+        assertNull(result);
+    }
+
+    @Test
+    void testMapSenderContactWithMissingFields() {
+        Contact senderContact = new Contact()
+                .email("sender@example.com");
+
+        BffSenderContactV1 result =
+                InformalNotificationReceivedMapper.modelMapper.mapSenderContact(senderContact);
+
+        assertNotNull(result);
+        assertEquals(senderContact.getEmail(), result.getEmail());
+        assertNull(result.getPec());
+        assertNull(result.getPhone());
+        assertNull(result.getSite());
+    }
+
+    @Test
+    void testMapSenderContacts() {
+        Contact firstContact = new Contact()
+                .email("first@example.com")
+                .pec("first@pec.example.com")
+                .phone("+390212345678")
+                .web("https://first.example.com");
+
+        Contact secondContact = new Contact()
+                .email("second@example.com")
+                .pec("second@pec.example.com")
+                .phone("+390298765432")
+                .web("https://second.example.com");
+
+        List<BffSenderContactV1> result =
+                InformalNotificationReceivedMapper.modelMapper.mapSenderContacts(
+                        List.of(firstContact, secondContact));
+
+        assertNotNull(result);
+        assertEquals(2, result.size());
+
+        assertEquals(firstContact.getEmail(), result.get(0).getEmail());
+        assertEquals(firstContact.getPec(), result.get(0).getPec());
+        assertEquals(firstContact.getPhone(), result.get(0).getPhone());
+        assertEquals(firstContact.getWeb(), result.get(0).getSite());
+
+        assertEquals(secondContact.getEmail(), result.get(1).getEmail());
+        assertEquals(secondContact.getPec(), result.get(1).getPec());
+        assertEquals(secondContact.getPhone(), result.get(1).getPhone());
+        assertEquals(secondContact.getWeb(), result.get(1).getSite());
+    }
+
+    @Test
+    void testMapSenderContactsNull() {
+        List<BffSenderContactV1> result =
+                InformalNotificationReceivedMapper.modelMapper.mapSenderContacts(null);
+
+        assertNull(result);
+    }
+
+    @Test
+    void testMapSenderContactsEmpty() {
+        List<BffSenderContactV1> result =
+                InformalNotificationReceivedMapper.modelMapper.mapSenderContacts(List.of());
+
+        assertNotNull(result);
+        assertTrue(result.isEmpty());
     }
 }

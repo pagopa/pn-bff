@@ -89,12 +89,27 @@ components:
           format: date-time
           description: Data di accettazione della notifica/comunicazione
         senderContacts:
-          $ref: "https://raw.githubusercontent.com/pagopa/pn-delivery/5b2fe16488690eab3c9ad6198c079eec00ba0de0/docs/openapi/api-internal-web-informal-recipient.yaml#/components/schemas/SenderContactInfo"
+          type: array
+          items:
+            $ref: '#/components/schemas/BffSenderContactV1'
         timeline:
           type: array
           x-field-extra-annotation: "@lombok.ToString.Exclude" # NO EXTERNAL
           items:
             $ref: "https://raw.githubusercontent.com/pagopa/pn-delivery/5b2fe16488690eab3c9ad6198c079eec00ba0de0/docs/openapi/remote-refs.yaml#/components/schemas/InformalTimelineElementV1"
+
+    BffSenderContactV1:
+      description: Contatti dell'ente mittente associati alla campagna.
+      type: object
+      properties:
+        email:
+          type: string
+        pec:
+          type: string
+        phone:
+          type: string
+        site:
+          type: string
 
     BffInformalSenderNotificationSearchResponse:
       title: List of sender's informal notifications

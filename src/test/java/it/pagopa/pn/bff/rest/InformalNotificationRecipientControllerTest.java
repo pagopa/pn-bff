@@ -4,7 +4,7 @@ import it.pagopa.pn.bff.exceptions.PnBffException;
 import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.BffDocumentDownloadMetadataResponse;
 import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.BffFullInformalNotificationV1;
 import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.CxTypeAuthFleet;
-import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.SenderContactInfo;
+import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.BffSenderContactV1;
 import it.pagopa.pn.bff.mappers.notifications.InformalNotificationReceivedMapper;
 import it.pagopa.pn.bff.mappers.notifications.NotificationDownloadDocumentMapper;
 import it.pagopa.pn.bff.mocks.InformalNotificationDetailMock;
@@ -20,6 +20,7 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import reactor.core.publisher.Mono;
+import java.util.List;
 
 import static it.pagopa.pn.bff.utils.PnBffRestConstants.SOURCE_CHANNEL_DETAILS_HEADER;
 import static it.pagopa.pn.bff.utils.PnBffRestConstants.SOURCE_CHANNEL_HEADER;
@@ -49,9 +50,17 @@ class InformalNotificationRecipientControllerTest {
                 InformalNotificationReceivedMapper.modelMapper.mapReceivedInformalNotificationDetail(
                         notificationMock.getInformalNotificationMock()
                 );
-        response.setSenderContacts(new SenderContactInfo()
-                .senderId(InformalNotificationDetailMock.SENDER_PA_ID)
-                .email("sender@example.com"));
+
+        response.setSenderContacts(List.of(
+                new BffSenderContactV1()
+                        .email("sender@example.com")
+                        .pec("sender@pec.example.com")
+                        .phone("+390212345678")
+                        .site("https://example.com"),
+                new BffSenderContactV1()
+                        .email("second@example.com")
+        ));
+
         mockDetail(Mono.just(response));
 
         webTestClient.get()
@@ -59,16 +68,46 @@ class InformalNotificationRecipientControllerTest {
                         .path(INFORMAL_NOTIFICATION_RECEIVED_PATH)
                         .build(IUN))
                 .accept(MediaType.APPLICATION_JSON)
-                .header(PnBffRestConstants.UID_HEADER, UserMock.PN_UID)
-                .header(PnBffRestConstants.CX_ID_HEADER, UserMock.PN_CX_ID)
-                .header(PnBffRestConstants.CX_TYPE_HEADER, CxTypeAuthFleet.PF.getValue())
-                .header(PnBffRestConstants.CX_GROUPS_HEADER, String.join(",", UserMock.PN_CX_GROUPS))
-                .header(SOURCE_CHANNEL_HEADER, "WEB")
-                .header(SOURCE_CHANNEL_DETAILS_HEADER, "details")
+                .headers(this::addHeaders)
                 .exchange()
                 .expectStatus().isOk()
-                .expectBody(BffFullInformalNotificationV1.class)
-                .isEqualTo(response);
+                .expectBody()
+                .jsonPath("$.iun").isEqualTo(response.getIun())
+                .jsonPath("$.senderContacts").isArray()
+                .jsonPath("$.senderContacts.length()").isEqualTo(2)
+                .jsonPath("$.senderContacts[0].email").isEqualTo("sender@example.com")
+                .jsonPath("$.senderContacts[0].pec").isEqualTo("sender@pec.example.com")
+                .jsonPath("$.senderContacts[0].phone").isEqualTo("+390212345678")
+                .jsonPath("$.senderContacts[0].site").isEqualTo("https://example.com")
+                .jsonPath("$.senderContacts[0].senderId").doesNotHaveJsonPath()
+                .jsonPath("$.senderContacts[0].web").doesNotHaveJsonPath()
+                .jsonPath("$.senderContacts[1].email").isEqualTo("second@example.com");
+
+        verifyDetail();
+    }
+
+    @Test
+    void getReceivedInformalNotificationWithoutSenderContacts() {
+        BffFullInformalNotificationV1 response =
+                InformalNotificationReceivedMapper.modelMapper.mapReceivedInformalNotificationDetail(
+                        notificationMock.getInformalNotificationMock()
+                );
+
+        response.setSenderContacts(null);
+
+        mockDetail(Mono.just(response));
+
+        webTestClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path(INFORMAL_NOTIFICATION_RECEIVED_PATH)
+                        .build(IUN))
+                .accept(MediaType.APPLICATION_JSON)
+                .headers(this::addHeaders)
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.iun").isEqualTo(response.getIun())
+                .jsonPath("$.senderContacts").doesNotHaveJsonPath();
 
         verifyDetail();
     }
