@@ -1,16 +1,18 @@
 package it.pagopa.pn.bff.mappers.notifications;
 
+import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.Contact;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_recipient.model.FullReceivedInformalNotificationV1;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_recipient.model.InformalTimelineElementCategoryV1;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_recipient.model.InformalTimelineElementV1;
-import it.pagopa.pn.bff.generated.openapi.msclient.delivery_recipient.model.SenderContactInfo;
 import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.BffFullInformalNotificationV1;
+import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.BffSenderContactV1;
 import org.mapstruct.AfterMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 import org.mapstruct.factory.Mappers;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -20,7 +22,8 @@ import java.util.Objects;
 @Mapper
 public interface InformalNotificationReceivedMapper {
 
-    InformalNotificationReceivedMapper modelMapper = Mappers.getMapper(InformalNotificationReceivedMapper.class);
+    InformalNotificationReceivedMapper modelMapper =
+            Mappers.getMapper(InformalNotificationReceivedMapper.class);
 
     /**
      * Maps a FullReceivedInformalNotificationV1 to a BffFullInformalNotificationV1
@@ -30,10 +33,13 @@ public interface InformalNotificationReceivedMapper {
      */
     @Mapping(target = "filedAt", ignore = true)
     @Mapping(target = "senderContacts", ignore = true)
-    BffFullInformalNotificationV1 mapReceivedInformalNotificationDetail(FullReceivedInformalNotificationV1 notification);
+    BffFullInformalNotificationV1 mapReceivedInformalNotificationDetail(
+            FullReceivedInformalNotificationV1 notification);
 
-    it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.SenderContactInfo mapSenderContacts(
-            SenderContactInfo senderContacts);
+    @Mapping(source = "web", target = "site")
+    BffSenderContactV1 mapSenderContact(Contact senderContact);
+
+    List<BffSenderContactV1> mapSenderContacts(List<Contact> senderContacts);
 
     /**
      * Sets the filedAt field with the acceptance date of the notification, i.e. the timestamp of the

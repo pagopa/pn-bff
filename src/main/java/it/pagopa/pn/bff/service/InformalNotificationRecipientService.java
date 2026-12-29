@@ -1,5 +1,6 @@
 package it.pagopa.pn.bff.service;
 
+import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.Contact;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_recipient.model.FullReceivedInformalNotificationV1;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_recipient.model.NotificationAttachmentDownloadMetadataResponse;
 import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.BffDocumentDownloadMetadataResponse;
@@ -8,6 +9,7 @@ import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.CxTypeAuth
 import it.pagopa.pn.bff.mappers.CxTypeMapper;
 import it.pagopa.pn.bff.mappers.notifications.InformalNotificationReceivedMapper;
 import it.pagopa.pn.bff.mappers.notifications.NotificationDownloadDocumentMapper;
+import it.pagopa.pn.bff.pnclient.campaign.PnCampaignClient;
 import it.pagopa.pn.bff.pnclient.delivery.PnDeliveryClientRecipientImpl;
 import it.pagopa.pn.bff.utils.PnBffExceptionUtility;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +26,7 @@ import java.util.List;
 public class InformalNotificationRecipientService {
 
     private final PnDeliveryClientRecipientImpl pnDeliveryClient;
+    private final PnCampaignClient pnCampaignClient;
     private final PnBffExceptionUtility pnBffExceptionUtility;
 
     /**
@@ -61,17 +64,33 @@ public class InformalNotificationRecipientService {
 
         return informalNotification
                 .map(InformalNotificationReceivedMapper.modelMapper::mapReceivedInformalNotificationDetail)
-                .flatMap(notification -> Mono.defer(() -> pnDeliveryClient.getSenderContacts(notification.getSenderPaId()))
-                        .map(InformalNotificationReceivedMapper.modelMapper::mapSenderContacts)
-                        .map(senderContacts -> {
-                            notification.setSenderContacts(senderContacts);
-                            return notification;
-                        })
-                        .switchIfEmpty(Mono.just(notification))
-                        .onErrorResume(error -> {
-                            log.warn("Unable to retrieve sender contacts for sender id: {}", notification.getSenderPaId(), error);
-                            return Mono.just(notification);
-                        }));
+                .flatMap(notification -> {
+                    notification.setSenderContacts(null);
+
+                    return Mono.defer(() -> pnCampaignClient.getCampaignDetail(
+                                    notification.getCampaignId(),
+                                    notification.getSenderPaId()))
+                            .map(campaign -> {
+                                List<Contact> senderContacts = campaign.getSenderContacts();
+
+                                if (senderContacts != null && !senderContacts.isEmpty()) {
+                                    notification.setSenderContacts(
+                                            InformalNotificationReceivedMapper.modelMapper
+                                                    .mapSenderContacts(senderContacts)
+                                    );
+                                }
+
+                                return notification;
+                            })
+                            .switchIfEmpty(Mono.just(notification))
+                            .onErrorResume(error -> {
+                                log.warn("Unable to retrieve sender contacts for campaign id: {} - sender id: {}",
+                                        notification.getCampaignId(),
+                                        notification.getSenderPaId(),
+                                        error);
+                                return Mono.just(notification);
+                            });
+                });
     }
 
     /**

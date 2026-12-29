@@ -1,11 +1,11 @@
 package it.pagopa.pn.bff.service;
 
+import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.Campaign;
+import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.CampaignSearchResponseV1;
+import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.RecipientType;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_informal_pa_b2b.model.FullSentInformalNotificationV1;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_informal_pa_b2b.model.NotificationAttachmentDownloadMetadataResponse;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_informal_pa_web.model.InformalNotificationSearchResponse;
-import it.pagopa.pn.bff.generated.openapi.msclient.delivery_pa_web_campaign.model.CampaignDetail;
-import it.pagopa.pn.bff.generated.openapi.msclient.delivery_pa_web_campaign.model.CampaignSearchResponse;
-import it.pagopa.pn.bff.generated.openapi.msclient.delivery_pa_web_campaign.model.RecipientTypeInt;
 import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.*;
 import it.pagopa.pn.bff.mappers.CxTypeMapper;
 import it.pagopa.pn.bff.mappers.notifications.CampaignMapper;
@@ -13,6 +13,7 @@ import it.pagopa.pn.bff.mappers.notifications.InformalNotificationSentMapper;
 import it.pagopa.pn.bff.mappers.notifications.InformalNotificationStatusMapper;
 import it.pagopa.pn.bff.mappers.notifications.InformalNotificationTimelineMapper;
 import it.pagopa.pn.bff.mappers.notifications.NotificationDownloadDocumentMapper;
+import it.pagopa.pn.bff.pnclient.campaign.PnCampaignClient;
 import it.pagopa.pn.bff.pnclient.delivery.PnDeliveryClientPAImpl;
 import it.pagopa.pn.bff.utils.PnBffExceptionUtility;
 import lombok.RequiredArgsConstructor;
@@ -24,7 +25,6 @@ import reactor.core.publisher.Mono;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -33,6 +33,7 @@ import java.util.stream.Collectors;
 public class InformalNotificationSenderService {
 
     private final PnDeliveryClientPAImpl pnDeliveryClient;
+    private final PnCampaignClient pnCampaignClient;
     private final PnBffExceptionUtility pnBffExceptionUtility;
 
     /**
@@ -50,8 +51,8 @@ public class InformalNotificationSenderService {
     ) {
         log.info("Get campaigns list - senderId: {}", xPagopaPnCxId);
 
-        Mono<CampaignSearchResponse> campaigns = pnDeliveryClient.listCampaigns(
-                UUID.fromString(xPagopaPnCxId),
+        Mono<CampaignSearchResponseV1> campaigns = pnCampaignClient.listCampaigns(
+                xPagopaPnCxId,
                 size,
                 nextPagesKey
         ).onErrorMap(
@@ -77,9 +78,10 @@ public class InformalNotificationSenderService {
     ) {
         log.info("Get campaign detail with ID: {}", campaignId);
 
-        Mono<CampaignDetail> campaignDetail = pnDeliveryClient
-                .getCampaignDetail(campaignId, UUID.fromString(xPagopaPnCxId))
-                .onErrorMap(WebClientResponseException.class, pnBffExceptionUtility::wrapException);
+        Mono<Campaign> campaignDetail = pnCampaignClient
+                .getCampaignDetail(campaignId, xPagopaPnCxId)
+                .onErrorMap(WebClientResponseException.class,
+                        pnBffExceptionUtility::wrapException);
 
         return campaignDetail.map(CampaignMapper.modelMapper::mapCampaignDetail);
     }
@@ -170,7 +172,7 @@ public class InformalNotificationSenderService {
         ).onErrorMap(WebClientResponseException.class, pnBffExceptionUtility::wrapException);
 
         return informalNotification.flatMap(notification ->
-                pnDeliveryClient.getCampaignDetail(notification.getCampaignId(), UUID.fromString(xPagopaPnCxId))
+                pnCampaignClient.getCampaignDetail(notification.getCampaignId(), xPagopaPnCxId)
                         .onErrorMap(WebClientResponseException.class, pnBffExceptionUtility::wrapException)
                         .map(campaignDetail -> InformalNotificationSentMapper.modelMapper.mapSentInformalNotificationDetail(
                                 notification,
@@ -282,23 +284,35 @@ public class InformalNotificationSenderService {
     }
 
     /**
-     * Create a list with the channels of a campaign that apply to the notification recipient, filtering the
-     * workflow steps by the recipient type of the first recipient. It also adds SEND since it isn't returned from pn-delivery
+     * Creates a list of campaign channels applicable to the notification recipient,
+     * filtering the workflow steps by the recipient type of the first recipient.
+     * Campaign data is retrieved from pn-campaign.
+     * The SEND channel is always added to the resulting list.
+     * If the workflow or its steps are null, only the SEND channel is returned.
      *
      * @param campaignDetail - The detail of the campaign
      * @param notification   - The informal notification, used to get the recipient type
-     * @return A list with the channels of the campaign for the notification recipient type, including SEND.
+     * @return A list of campaign channels for the notification recipient type, including SEND.
      */
-    private List<BffNotificationChannelType> extractCampaignChannels(CampaignDetail campaignDetail,
-                                                                     FullSentInformalNotificationV1 notification) {
-        RecipientTypeInt recipientType = RecipientTypeInt.fromValue(
+    private List<BffNotificationChannelType> extractCampaignChannels(
+            Campaign campaignDetail,
+            FullSentInformalNotificationV1 notification
+    ) {
+        RecipientType recipientType = RecipientType.fromValue(
                 notification.getRecipients().get(0).getRecipientType().getValue());
 
-        List<BffNotificationChannelType> channels = campaignDetail.getWorkflow().stream()
-                .filter(workflowEntity -> workflowEntity.getRecipientType().contains(recipientType))
-                .map(workflowEntity -> BffNotificationChannelType.fromValue(workflowEntity.getChannel().getValue()))
-                .distinct()
-                .collect(Collectors.toCollection(ArrayList::new));
+        List<BffNotificationChannelType> channels =
+                new ArrayList<>();
+
+        if (campaignDetail.getWorkflow() != null
+                && campaignDetail.getWorkflow().getSteps() != null) {
+            channels = campaignDetail.getWorkflow().getSteps().stream()
+                    .filter(workflowStep -> workflowStep.getRecipientType().contains(recipientType))
+                    .map(workflowStep -> BffNotificationChannelType.fromValue(workflowStep.getChannel().getValue()))
+                    .distinct()
+                    .collect(Collectors.toCollection(ArrayList::new));
+        }
+
         channels.add(BffNotificationChannelType.SEND);
         return channels;
     }

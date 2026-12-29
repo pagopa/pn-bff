@@ -2,7 +2,7 @@ openapi: 3.0.1
 info:
   title: >-
     ${stageVariables.ProjectName}-${stageVariables.MicroServiceUniqueName}-${stageVariables.IntendedUsage}
-  version: 1qnIinMe2uWi6TLcPSqdCy5sfHPhthGNCR7lUDaU3dY=
+  version: 3fj22sJGNm0yNKVioOQOd9K2y+tVwf92OXYhlw7BczM=
 servers:
   - url: https://${stageVariables.DnsName}/{basePath}
     variables:
@@ -9765,29 +9765,18 @@ components:
         - UNDELIVERABLE
         - REFUSED
         - ACCEPTED
-    SenderContactInfo:
-      description: >-
-        Le informazioni riguardanti i contatti dell'ente mittente della notifica
-        bonaria.
+    BffSenderContactV1:
+      description: Contatti dell'ente mittente associati alla campagna.
       type: object
-      required:
-        - senderId
       properties:
-        senderId:
-          type: string
-          description: Identificativo del mittente della notifica bonaria
         email:
           type: string
-          description: Email del mittente della notifica bonaria
         pec:
           type: string
-          description: PEC del mittente della notifica bonaria
         phone:
           type: string
-          description: Telefono del mittente della notifica bonaria
         site:
           type: string
-          description: Sito web del mittente della notifica bonaria
     InformalTimelineElementCategoryV1:
       type: string
       description: >
@@ -10462,7 +10451,9 @@ components:
           format: date-time
           description: Data di accettazione della notifica/comunicazione
         senderContacts:
-          $ref: '#/components/schemas/SenderContactInfo'
+          type: array
+          items:
+            $ref: '#/components/schemas/BffSenderContactV1'
         timeline:
           type: array
           x-field-extra-annotation: '@lombok.ToString.Exclude'
@@ -10576,7 +10567,6 @@ components:
         - description
         - startDate
         - campaignStatus
-        - serviceName
         - channels
       properties:
         campaignId:

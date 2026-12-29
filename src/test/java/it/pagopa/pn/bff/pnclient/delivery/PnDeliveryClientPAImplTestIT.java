@@ -22,7 +22,6 @@ import reactor.test.StepVerifier;
 
 import java.time.OffsetDateTime;
 import java.util.List;
-import java.util.UUID;
 
 import static org.mockserver.integration.ClientAndServer.startClientAndServer;
 import static org.mockserver.model.HttpRequest.request;
@@ -44,15 +43,13 @@ class PnDeliveryClientPAImplTestIT {
     private final String paymentDownloadPath = "/delivery/notifications/sent/" + iun + "/attachments/payment/" + recipientIdx + "/" + attachmentName;
     private final String newNotificationPath = "/delivery/v2.6/requests";
     private final String preloadRequestPath = "/delivery/attachments/preload";
-    private final String campaignsListPath = "/delivery-private/v1/campaigns";
-    private final String campaignDetailPath = "/delivery-private/v1/campaigns/" + CampaignMock.CAMPAIGN_ID;
+
     private final String searchInformalSentNotificationsPath = "/delivery/campaigns/" + CampaignMock.CAMPAIGN_ID + "/notifications/sent";
     private final String sentInformalNotificationPath = "/delivery/v1/notifications/sent/" + InformalSentNotificationDetailMock.IUN;
     private final NotificationsSentMock notificationsSentMock = new NotificationsSentMock();
     private final NotificationDetailPaMock notificationDetailPaMock = new NotificationDetailPaMock();
     private final NotificationDownloadDocumentMock notificationDownloadDocumentMock = new NotificationDownloadDocumentMock();
     private final NewSentNotificationMock newSentNotificationMock = new NewSentNotificationMock();
-    private final CampaignMock campaignMock = new CampaignMock();
     private final InformalNotificationSearchMock informalNotificationSearchMock = new InformalNotificationSearchMock();
     private final InformalSentNotificationDetailMock informalSentNotificationDetailMock = new InformalSentNotificationDetailMock();
     @Autowired
@@ -311,107 +308,6 @@ class PnDeliveryClientPAImplTestIT {
                 UserMock.PN_CX_ID,
                 newSentNotificationMock.getPreloadRequestMock()
         )).expectError().verify();
-    }
-
-    @Test
-    void listCampaigns() throws JsonProcessingException {
-        String response =
-                objectMapper.writeValueAsString(
-                        campaignMock.getCampaignSearchResponseMock()
-                );
-
-        mockServerClient.when(
-                request()
-                        .withMethod("GET")
-                        .withPath(campaignsListPath)
-                        .withQueryStringParameter("senderId", CampaignMock.SENDER_ID)
-                        .withQueryStringParameter("size", "10")
-                        .withQueryStringParameter("nextPagesKey", "next-page-key")
-        ).respond(
-                response()
-                        .withStatusCode(200)
-                        .withContentType(MediaType.APPLICATION_JSON)
-                        .withBody(response)
-        );
-
-        StepVerifier.create(
-                        pnDeliveryClient.listCampaigns(
-                                UUID.fromString(CampaignMock.SENDER_ID),
-                                10,
-                                "next-page-key"
-                        )
-                )
-                .expectNext(campaignMock.getCampaignSearchResponseMock())
-                .verifyComplete();
-    }
-
-    @Test
-    void listCampaignsError() {
-        mockServerClient.when(
-                request()
-                        .withMethod("GET")
-                        .withPath(campaignsListPath)
-                        .withQueryStringParameter("senderId", CampaignMock.SENDER_ID)
-                        .withQueryStringParameter("size", "10")
-                        .withQueryStringParameter("nextPagesKey", "next-page-key")
-        ).respond(
-                response().withStatusCode(404)
-        );
-
-        StepVerifier.create(
-                        pnDeliveryClient.listCampaigns(
-                                UUID.fromString(CampaignMock.SENDER_ID),
-                                10,
-                                "next-page-key"
-                        )
-                )
-                .expectError()
-                .verify();
-    }
-
-    @Test
-    void getCampaignDetail() throws JsonProcessingException {
-        String response = objectMapper.writeValueAsString(campaignMock.getCampaignDetailMock());
-
-        mockServerClient.when(
-                request()
-                        .withMethod("GET")
-                        .withPath(campaignDetailPath)
-                        .withQueryStringParameter("senderId", CampaignMock.SENDER_ID)
-        ).respond(
-                response()
-                        .withStatusCode(200)
-                        .withContentType(MediaType.APPLICATION_JSON)
-                        .withBody(response)
-        );
-
-        StepVerifier.create(
-                        pnDeliveryClient.getCampaignDetail(
-                                CampaignMock.CAMPAIGN_ID,
-                                UUID.fromString(CampaignMock.SENDER_ID)
-                        )
-                )
-                .expectNext(campaignMock.getCampaignDetailMock())
-                .verifyComplete();
-    }
-
-    @Test
-    void getCampaignDetailError() {
-        mockServerClient.when(
-                request()
-                        .withMethod("GET")
-                        .withPath(campaignDetailPath)
-                        .withQueryStringParameter("senderId", CampaignMock.SENDER_ID)
-        ).respond(response().withStatusCode(404));
-
-        StepVerifier.create(
-                        pnDeliveryClient.getCampaignDetail(
-                                CampaignMock.CAMPAIGN_ID,
-                                UUID.fromString(CampaignMock.SENDER_ID)
-                        )
-                )
-                .expectError()
-                .verify();
     }
 
     @Test

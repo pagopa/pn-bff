@@ -3,7 +3,9 @@ package it.pagopa.pn.bff.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import it.pagopa.pn.bff.exceptions.PnBffException;
 import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.BffDocumentDownloadMetadataResponse;
-import it.pagopa.pn.bff.generated.openapi.msclient.delivery_recipient.model.SenderContactInfo;
+import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.Campaign;
+import it.pagopa.pn.bff.generated.openapi.msclient.campaign.model.Contact;
+import it.pagopa.pn.bff.pnclient.campaign.PnCampaignClient;
 import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.BffFullInformalNotificationV1;
 import it.pagopa.pn.bff.generated.openapi.server.v1.dto.notifications.CxTypeAuthFleet;
 import it.pagopa.pn.bff.mocks.InformalNotificationDetailMock;
@@ -24,11 +26,13 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.*;
 
 class InformalNotificationRecipientServiceTest {
 
     private PnDeliveryClientRecipientImpl pnDeliveryClient;
+    private PnCampaignClient pnCampaignClient;
     private InformalNotificationRecipientService service;
     private InformalNotificationDetailMock notificationMock;
     private NotificationDownloadDocumentMock documentMock;
@@ -36,51 +40,83 @@ class InformalNotificationRecipientServiceTest {
     @BeforeEach
     void setup() {
         pnDeliveryClient = mock(PnDeliveryClientRecipientImpl.class);
+        pnCampaignClient = mock(PnCampaignClient.class);
+
         service = new InformalNotificationRecipientService(
                 pnDeliveryClient,
+                pnCampaignClient,
                 new PnBffExceptionUtility(new ObjectMapper())
         );
+
         notificationMock = new InformalNotificationDetailMock();
         documentMock = new NotificationDownloadDocumentMock();
     }
 
     @Test
     void getInformalNotificationDetailEnrichesSenderContacts() {
-        SenderContactInfo contacts = new SenderContactInfo()
-                .senderId("pa123")
+        Contact contact = new Contact()
                 .email("sender@example.com")
                 .pec("sender@pec.example.com")
                 .phone("+390212345678")
-                .site("https://example.com");
+                .web("https://example.com");
+
+        Campaign campaign = new Campaign()
+                .senderContacts(List.of(contact));
+
+        String campaignId = notificationMock
+                .getInformalNotificationMock().getCampaignId();
+
         mockNotificationDetail();
-        when(pnDeliveryClient.getSenderContacts(InformalNotificationDetailMock.SENDER_PA_ID))
-                .thenReturn(Mono.just(contacts));
+
+        when(pnCampaignClient.getCampaignDetail(
+                campaignId,
+                InformalNotificationDetailMock.SENDER_PA_ID))
+                .thenReturn(Mono.just(campaign));
 
         StepVerifier.create(getInformalNotificationDetail())
                 .assertNext(notification -> {
-                    assertEquals(contacts.getSenderId(), notification.getSenderContacts().getSenderId());
-                    assertEquals(contacts.getEmail(), notification.getSenderContacts().getEmail());
-                    assertEquals(contacts.getPec(), notification.getSenderContacts().getPec());
-                    assertEquals(contacts.getPhone(), notification.getSenderContacts().getPhone());
-                    assertEquals(contacts.getSite(), notification.getSenderContacts().getSite());
+                    assertNotNull(notification.getSenderContacts());
+                    assertEquals(1, notification.getSenderContacts().size());
+                    assertEquals(contact.getEmail(),
+                            notification.getSenderContacts().get(0).getEmail());
+                    assertEquals(contact.getPec(),
+                            notification.getSenderContacts().get(0).getPec());
+                    assertEquals(contact.getPhone(),
+                            notification.getSenderContacts().get(0).getPhone());
+                    assertEquals(contact.getWeb(),
+                            notification.getSenderContacts().get(0).getSite());
                 })
                 .verifyComplete();
 
-        verify(pnDeliveryClient).getSenderContacts(InformalNotificationDetailMock.SENDER_PA_ID);
+        verify(pnCampaignClient).getCampaignDetail(
+                campaignId,
+                InformalNotificationDetailMock.SENDER_PA_ID);
     }
 
     @Test
     void getInformalNotificationDetailIgnoresSenderContactsError() {
         mockNotificationDetail();
-        when(pnDeliveryClient.getSenderContacts(InformalNotificationDetailMock.SENDER_PA_ID))
-                .thenReturn(Mono.error(new RuntimeException("Sender contacts unavailable")));
+
+        String campaignId = notificationMock
+                .getInformalNotificationMock().getCampaignId();
+
+        when(pnCampaignClient.getCampaignDetail(
+                campaignId,
+                InformalNotificationDetailMock.SENDER_PA_ID))
+                .thenReturn(Mono.error(
+                        new RuntimeException("Sender contacts unavailable")));
 
         StepVerifier.create(getInformalNotificationDetail())
                 .assertNext(notification -> {
-                    assertEquals(InformalNotificationDetailMock.IUN, notification.getIun());
+                    assertEquals(InformalNotificationDetailMock.IUN,
+                            notification.getIun());
                     assertNull(notification.getSenderContacts());
                 })
                 .verifyComplete();
+
+        verify(pnCampaignClient).getCampaignDetail(
+                campaignId,
+                InformalNotificationDetailMock.SENDER_PA_ID);
     }
 
     @Test
@@ -152,6 +188,104 @@ class InformalNotificationRecipientServiceTest {
                 .verify();
     }
 
+    @Test
+    void getInformalNotificationDetailEnrichesMultipleSenderContacts() {
+        Contact firstContact = new Contact()
+                .email("first@example.com")
+                .web("https://first.example.com");
+
+        Contact secondContact = new Contact()
+                .email("second@example.com")
+                .web("https://second.example.com");
+
+        Campaign campaign = new Campaign()
+                .senderContacts(List.of(firstContact, secondContact));
+
+        mockNotificationDetail();
+
+        when(pnCampaignClient.getCampaignDetail(
+                notificationMock.getInformalNotificationMock().getCampaignId(),
+                InformalNotificationDetailMock.SENDER_PA_ID))
+                .thenReturn(Mono.just(campaign));
+
+        StepVerifier.create(getInformalNotificationDetail())
+                .assertNext(notification -> {
+                    assertNotNull(notification.getSenderContacts());
+                    assertEquals(2, notification.getSenderContacts().size());
+
+                    assertEquals(firstContact.getEmail(),
+                            notification.getSenderContacts().get(0).getEmail());
+                    assertEquals(firstContact.getWeb(),
+                            notification.getSenderContacts().get(0).getSite());
+
+                    assertEquals(secondContact.getEmail(),
+                            notification.getSenderContacts().get(1).getEmail());
+                    assertEquals(secondContact.getWeb(),
+                            notification.getSenderContacts().get(1).getSite());
+                })
+                .verifyComplete();
+    }
+
+    @Test
+    void getInformalNotificationDetailWithNullSenderContacts() {
+        Campaign campaign = new Campaign()
+                .senderContacts(null);
+
+        mockNotificationDetail();
+
+        when(pnCampaignClient.getCampaignDetail(
+                notificationMock.getInformalNotificationMock().getCampaignId(),
+                InformalNotificationDetailMock.SENDER_PA_ID))
+                .thenReturn(Mono.just(campaign));
+
+        StepVerifier.create(getInformalNotificationDetail())
+                .assertNext(notification -> {
+                    assertEquals(InformalNotificationDetailMock.IUN,
+                            notification.getIun());
+                    assertNull(notification.getSenderContacts());
+                })
+                .verifyComplete();
+    }
+
+    @Test
+    void getInformalNotificationDetailWithEmptySenderContacts() {
+        Campaign campaign = new Campaign()
+                .senderContacts(List.of());
+
+        mockNotificationDetail();
+
+        when(pnCampaignClient.getCampaignDetail(
+                notificationMock.getInformalNotificationMock().getCampaignId(),
+                InformalNotificationDetailMock.SENDER_PA_ID))
+                .thenReturn(Mono.just(campaign));
+
+        StepVerifier.create(getInformalNotificationDetail())
+                .assertNext(notification -> {
+                    assertEquals(InformalNotificationDetailMock.IUN,
+                            notification.getIun());
+                    assertNull(notification.getSenderContacts());
+                })
+                .verifyComplete();
+    }
+
+    @Test
+    void getInformalNotificationDetailWithEmptyCampaignResponse() {
+        mockNotificationDetail();
+
+        when(pnCampaignClient.getCampaignDetail(
+                notificationMock.getInformalNotificationMock().getCampaignId(),
+                InformalNotificationDetailMock.SENDER_PA_ID))
+                .thenReturn(Mono.empty());
+
+        StepVerifier.create(getInformalNotificationDetail())
+                .assertNext(notification -> {
+                    assertEquals(InformalNotificationDetailMock.IUN,
+                            notification.getIun());
+                    assertNull(notification.getSenderContacts());
+                })
+                .verifyComplete();
+    }
+
     private void mockNotificationDetail() {
         when(pnDeliveryClient.getReceivedInformalNotification(
                 Mockito.anyString(),
@@ -193,6 +327,6 @@ class InformalNotificationRecipientServiceTest {
     }
 
     private void verifyNoInteractionsAfterMainDetailError() {
-        verify(pnDeliveryClient, never()).getSenderContacts(Mockito.anyString());
+        verifyNoInteractions(pnCampaignClient);
     }
 }

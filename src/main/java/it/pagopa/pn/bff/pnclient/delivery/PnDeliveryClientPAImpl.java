@@ -8,9 +8,6 @@ import it.pagopa.pn.bff.generated.openapi.msclient.delivery_informal_pa_b2b.mode
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_informal_pa_web.api.SenderInformalReadWebApi;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_informal_pa_web.model.InformalNotificationSearchResponse;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_informal_pa_web.model.InformalNotificationStatusV1;
-import it.pagopa.pn.bff.generated.openapi.msclient.delivery_pa_web_campaign.api.CampaignsApi;
-import it.pagopa.pn.bff.generated.openapi.msclient.delivery_pa_web_campaign.model.CampaignDetail;
-import it.pagopa.pn.bff.generated.openapi.msclient.delivery_pa_web_campaign.model.CampaignSearchResponse;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_web_pa.api.SenderReadWebApi;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_web_pa.model.LegalNotificationSearchResponse;
 import it.pagopa.pn.bff.generated.openapi.msclient.delivery_web_pa.model.NotificationStatusV26;
@@ -24,7 +21,6 @@ import reactor.core.publisher.Mono;
 
 import java.time.OffsetDateTime;
 import java.util.List;
-import java.util.UUID;
 
 @Component
 @CustomLog
@@ -34,7 +30,6 @@ public class PnDeliveryClientPAImpl {
     private final SenderReadB2BApi senderReadB2BApi;
     private final SenderReadWebApi senderReadWebApi;
     private final NewNotificationApi newNotificationApi;
-    private final CampaignsApi campaignsApi;
     private final SenderInformalReadWebApi senderInformalReadWebApi;
     private final SenderReadInformalNotificationB2BApi senderReadInformalNotificationB2BApi;
 
@@ -134,29 +129,6 @@ public class PnDeliveryClientPAImpl {
                 xPagopaPnCxId,
                 preLoadRequest
         );
-    }
-
-    public Mono<CampaignSearchResponse> listCampaigns(
-            UUID senderId,
-            Integer size,
-            String nextPagesKey
-    ) {
-        log.logInvokingExternalService(
-                PnLogger.EXTERNAL_SERVICES.PN_DELIVERY,
-                "listCampaigns"
-        );
-
-        return campaignsApi.listCampaigns(
-                senderId,
-                size,
-                nextPagesKey
-        );
-    }
-
-    public Mono<CampaignDetail> getCampaignDetail(String campaignId, UUID senderId) {
-        log.logInvokingExternalService(PnLogger.EXTERNAL_SERVICES.PN_DELIVERY, "getCampaignDetail");
-
-        return campaignsApi.getCampaign(campaignId, senderId);
     }
 
     public Mono<InformalNotificationSearchResponse> searchInformalSentNotifications(

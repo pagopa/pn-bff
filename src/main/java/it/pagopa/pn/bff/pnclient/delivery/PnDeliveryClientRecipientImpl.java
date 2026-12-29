@@ -208,12 +208,4 @@ public class PnDeliveryClientRecipientImpl {
                 attachmentIdx
         );
     }
-
-    public Mono<SenderContactInfo> getSenderContacts(String senderId) {
-        log.logInvokingExternalService(PnLogger.EXTERNAL_SERVICES.PN_DELIVERY, "getSenderContacts");
-
-        return recipientReadInformalNotificationApi.getSenderContacts(
-                senderId
-        );
-    }
 }
