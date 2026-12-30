@@ -32,6 +32,7 @@ class InformalNotificationTimelineMapperTest {
         assertEquals(notification.getRecipients().size(), timeline.getRecipients().size());
         assertFalse(timeline.getCommunicationOutcomes().getDelivered());
         assertFalse(timeline.getCommunicationOutcomes().getViewed());
+        assertFalse(timeline.getCommunicationOutcomes().getPaid());
     }
 
     @Test
@@ -39,14 +40,32 @@ class InformalNotificationTimelineMapperTest {
         FullSentInformalNotificationV1 notification = informalSentNotificationDetailMock.getFullSentInformalNotificationMock()
                 .timeline(List.of(
                         new InformalTimelineElementV1().category(InformalTimelineElementCategoryV1.DELIVERED),
-                        new InformalTimelineElementV1().category(InformalTimelineElementCategoryV1.INFORMAL_NOTIFICATION_VIEWED)
+                        new InformalTimelineElementV1().category(InformalTimelineElementCategoryV1.INFORMAL_NOTIFICATION_VIEWED),
+                        new InformalTimelineElementV1().category(InformalTimelineElementCategoryV1.PAYMENT)
                 ));
 
         BffFullSentInformalNotificationTimelineV1 timeline =
                 InformalNotificationTimelineMapper.modelMapper.mapSentInformalNotificationTimeline(notification);
 
-        assertEquals(Boolean.TRUE, timeline.getCommunicationOutcomes().getDelivered());
-        assertEquals(Boolean.TRUE, timeline.getCommunicationOutcomes().getViewed());
+        assertTrue(timeline.getCommunicationOutcomes().getDelivered());
+        assertTrue(timeline.getCommunicationOutcomes().getViewed());
+        assertTrue(timeline.getCommunicationOutcomes().getPaid());
+    }
+
+    @Test
+    void mapSentInformalNotificationTimelinePaidWithoutViewed() {
+        FullSentInformalNotificationV1 notification = informalSentNotificationDetailMock.getFullSentInformalNotificationMock()
+                .timeline(List.of(
+                        new InformalTimelineElementV1().category(InformalTimelineElementCategoryV1.DELIVERED),
+                        new InformalTimelineElementV1().category(InformalTimelineElementCategoryV1.PAYMENT)
+                ));
+
+        BffFullSentInformalNotificationTimelineV1 timeline =
+                InformalNotificationTimelineMapper.modelMapper.mapSentInformalNotificationTimeline(notification);
+
+        assertTrue(timeline.getCommunicationOutcomes().getDelivered());
+        assertFalse(timeline.getCommunicationOutcomes().getViewed());
+        assertTrue(timeline.getCommunicationOutcomes().getPaid());
     }
 
     @Test
