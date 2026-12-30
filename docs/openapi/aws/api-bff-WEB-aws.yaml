@@ -2,7 +2,7 @@ openapi: 3.0.1
 info:
   title: >-
     ${stageVariables.ProjectName}-${stageVariables.MicroServiceUniqueName}-${stageVariables.IntendedUsage}
-  version: 1qnIinMe2uWi6TLcPSqdCy5sfHPhthGNCR7lUDaU3dY=
+  version: vGNAN/VhYrvAv9+bZThh9QTFHz4/vttMxIaCoFzBXhE=
 servers:
   - url: https://${stageVariables.DnsName}/{basePath}
     variables:
@@ -4505,6 +4505,7 @@ paths:
         - $ref: '#/components/parameters/BffInformalNotificationSearchStatusParam'
         - $ref: '#/components/parameters/notificationSearchViewed'
         - $ref: '#/components/parameters/notificationSearchDelivered'
+        - $ref: '#/components/parameters/notificationSearchPaid'
         - $ref: '#/components/parameters/PageSizeParam'
         - $ref: '#/components/parameters/NextPagesKeyParam'
       responses:
@@ -5353,6 +5354,15 @@ components:
       description: >-
         Se valorizzato, filtra le comunicazioni bonarie in base all'esito di
         consegna (true = consegnate, false = non consegnate).
+      schema:
+        type: boolean
+    notificationSearchPaid:
+      name: paid
+      in: query
+      required: false
+      description: >-
+        Se valorizzato, filtra le comunicazioni bonarie in base all'esito di
+        pagamento (true = pagata, false = non pagata).
       schema:
         type: boolean
     BffPtInstitutionsQuerySearch:

@@ -194,6 +194,7 @@ class InformalNotificationSenderControllerTest {
                 Mockito.anyList(),
                 Mockito.anyBoolean(),
                 Mockito.anyBoolean(),
+                Mockito.eq(false),
                 Mockito.anyInt(),
                 Mockito.anyString()
         )).thenReturn(Mono.just(response));
@@ -208,6 +209,7 @@ class InformalNotificationSenderControllerTest {
                         .queryParam("status", InformalNotificationSearchMock.STATUS.getValue())
                         .queryParam("viewed", true)
                         .queryParam("delivered", true)
+                        .queryParam("paid", false)
                         .queryParam("size", InformalNotificationSearchMock.SIZE)
                         .queryParam("nextPagesKey", InformalNotificationSearchMock.NEXT_PAGES_KEY)
                         .build(CampaignMock.CAMPAIGN_ID))
@@ -235,6 +237,7 @@ class InformalNotificationSenderControllerTest {
                 List.of(InformalNotificationSearchMock.STATUS),
                 true,
                 true,
+                false,
                 InformalNotificationSearchMock.SIZE,
                 InformalNotificationSearchMock.NEXT_PAGES_KEY
         );
@@ -255,6 +258,7 @@ class InformalNotificationSenderControllerTest {
                 Mockito.anyList(),
                 Mockito.anyBoolean(),
                 Mockito.anyBoolean(),
+                Mockito.isNull(),
                 Mockito.anyInt(),
                 Mockito.anyString()
         )).thenReturn(
@@ -296,6 +300,7 @@ class InformalNotificationSenderControllerTest {
                 List.of(InformalNotificationSearchMock.STATUS),
                 true,
                 true,
+                null,
                 InformalNotificationSearchMock.SIZE,
                 InformalNotificationSearchMock.NEXT_PAGES_KEY
         );

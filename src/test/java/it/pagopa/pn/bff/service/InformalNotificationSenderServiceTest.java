@@ -197,6 +197,7 @@ class InformalNotificationSenderServiceTest {
                 Mockito.anyList(),
                 Mockito.anyBoolean(),
                 Mockito.anyBoolean(),
+                Mockito.eq(false),
                 Mockito.anyInt(),
                 Mockito.anyString()
         )).thenReturn(Mono.just(informalNotificationSearchResponse));
@@ -220,6 +221,7 @@ class InformalNotificationSenderServiceTest {
                         List.of(InformalNotificationSearchMock.STATUS),
                         true,
                         true,
+                        false,
                         InformalNotificationSearchMock.SIZE,
                         InformalNotificationSearchMock.NEXT_PAGES_KEY
                 );
@@ -244,6 +246,7 @@ class InformalNotificationSenderServiceTest {
                 Mockito.anyList(),
                 Mockito.anyBoolean(),
                 Mockito.anyBoolean(),
+                Mockito.eq(true),
                 Mockito.anyInt(),
                 Mockito.anyString()
         )).thenReturn(
@@ -270,6 +273,7 @@ class InformalNotificationSenderServiceTest {
                         InformalNotificationSearchMock.RECIPIENT_ID,
                         InformalNotificationSearchMock.IUN_MATCH,
                         List.of(InformalNotificationSearchMock.STATUS),
+                        true,
                         true,
                         true,
                         InformalNotificationSearchMock.SIZE,

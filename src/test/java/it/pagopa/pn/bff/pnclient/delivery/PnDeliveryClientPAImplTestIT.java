@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.mockserver.client.MockServerClient;
 import org.mockserver.integration.ClientAndServer;
 import org.mockserver.model.MediaType;
+import org.mockserver.verify.VerificationTimes;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.TestPropertySource;
@@ -417,7 +418,10 @@ class PnDeliveryClientPAImplTestIT {
     @Test
     void searchInformalSentNotifications() throws JsonProcessingException {
         String response = objectMapper.writeValueAsString(informalNotificationSearchMock.getInformalNotificationSearchResponseMock());
-        mockServerClient.when(request().withMethod("GET").withPath(searchInformalSentNotificationsPath))
+        mockServerClient.when(request()
+                        .withMethod("GET")
+                        .withPath(searchInformalSentNotificationsPath)
+                        .withQueryStringParameter("paid", "false"))
                 .respond(response()
                         .withStatusCode(200)
                         .withContentType(MediaType.APPLICATION_JSON)
@@ -437,6 +441,7 @@ class PnDeliveryClientPAImplTestIT {
                 List.of(InformalNotificationStatusV1.ACCEPTED),
                 true,
                 true,
+                false,
                 InformalNotificationSearchMock.SIZE,
                 InformalNotificationSearchMock.NEXT_PAGES_KEY
         )).expectNext(informalNotificationSearchMock.getInformalNotificationSearchResponseMock()).verifyComplete();
@@ -460,9 +465,26 @@ class PnDeliveryClientPAImplTestIT {
                 List.of(InformalNotificationStatusV1.ACCEPTED),
                 true,
                 true,
+                null,
                 InformalNotificationSearchMock.SIZE,
                 InformalNotificationSearchMock.NEXT_PAGES_KEY
         )).expectError().verify();
+
+        var requests = mockServerClient.retrieveRecordedRequests(
+                request().withMethod("GET").withPath(searchInformalSentNotificationsPath)
+        );
+
+        mockServerClient.verify(
+                request().withMethod("GET").withPath(searchInformalSentNotificationsPath),
+                VerificationTimes.exactly(1)
+        );
+
+        mockServerClient.verify(
+                request().withMethod("GET")
+                        .withPath(searchInformalSentNotificationsPath)
+                        .withQueryStringParameter("paid", ".*"),
+                VerificationTimes.exactly(0)
+        );
     }
 
     @Test

@@ -113,6 +113,7 @@ paths:
         - $ref: './notification-schemas/parameters-notification.yaml#/components/parameters/BffInformalNotificationSearchStatusParam'
         - $ref: './notification-schemas/parameters-notification.yaml#/components/parameters/BffInformalNotificationSearchViewedParam'
         - $ref: './notification-schemas/parameters-notification.yaml#/components/parameters/BffInformalNotificationSearchDeliveredParam'
+        - $ref: './notification-schemas/parameters-notification.yaml#/components/parameters/BffInformalNotificationSearchPaidParam'
         - $ref: './notification-schemas/parameters-notification.yaml#/components/parameters/BffInformalNotificationPageSizeParam'
         - $ref: './notification-schemas/parameters-notification.yaml#/components/parameters/BffInformalNotificationNextPagesKeyParam'
       responses:

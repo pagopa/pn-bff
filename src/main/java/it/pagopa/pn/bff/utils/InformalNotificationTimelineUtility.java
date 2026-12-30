@@ -41,7 +41,7 @@ public class InformalNotificationTimelineUtility {
     );
 
     /**
-     * Computes the communication outcomes by checking the presence of DELIVERED and INFORMAL_NOTIFICATION_VIEWED events
+     * Computes the communication outcomes by checking the presence of DELIVERED, INFORMAL_NOTIFICATION_VIEWED and PAYMENT events
      *
      * @param timeline the notification timeline
      * @return the communication outcomes object
@@ -49,22 +49,26 @@ public class InformalNotificationTimelineUtility {
     public static CommunicationOutcomes computeCommunicationOutcomes(List<InformalTimelineElementV1> timeline) {
         boolean delivered = false;
         boolean viewed = false;
+        boolean paid = false;
 
         for (InformalTimelineElementV1 element : CommonUtility.safeList(timeline)) {
             if (element.getCategory() == InformalTimelineElementCategoryV1.DELIVERED) {
                 delivered = true;
             } else if (element.getCategory() == InformalTimelineElementCategoryV1.INFORMAL_NOTIFICATION_VIEWED) {
                 viewed = true;
+            } else if (element.getCategory() == InformalTimelineElementCategoryV1.PAYMENT) {
+                paid = true;
             }
 
-            if (delivered && viewed) {
+            if (delivered && viewed && paid) {
                 break;
             }
         }
 
         return new CommunicationOutcomes()
                 .delivered(delivered)
-                .viewed(viewed);
+                .viewed(viewed)
+                .paid(paid);
     }
 
     /**

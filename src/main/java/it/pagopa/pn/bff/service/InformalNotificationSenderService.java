@@ -99,6 +99,7 @@ public class InformalNotificationSenderService {
      * @param status            informal notification status to filter by
      * @param viewed            viewed outcome to filter by
      * @param delivered         delivered outcome to filter by
+     * @param paid              payment outcome to filter by
      * @param size              page size
      * @param nextPagesKey      next page key
      * @return the paginated list of the campaign's sent informal notifications
@@ -116,6 +117,7 @@ public class InformalNotificationSenderService {
             List<InformalNotificationStatusV1> status,
             Boolean viewed,
             Boolean delivered,
+            Boolean paid,
             Integer size,
             String nextPagesKey
     ) {
@@ -135,6 +137,7 @@ public class InformalNotificationSenderService {
                         .convertDeliveryInformalPAWebNotificationStatus(status),
                 viewed,
                 delivered,
+                paid,
                 size,
                 nextPagesKey
         ).onErrorMap(WebClientResponseException.class, pnBffExceptionUtility::wrapException);

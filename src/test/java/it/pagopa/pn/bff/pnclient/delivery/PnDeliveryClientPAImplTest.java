@@ -423,6 +423,7 @@ class PnDeliveryClientPAImplTest {
                 Mockito.anyList(),
                 Mockito.anyBoolean(),
                 Mockito.anyBoolean(),
+                Mockito.eq(false),
                 Mockito.anyInt(),
                 Mockito.anyString()
         )).thenReturn(Mono.just(informalNotificationSearchMock.getInformalNotificationSearchResponseMock()));
@@ -440,6 +441,7 @@ class PnDeliveryClientPAImplTest {
                 List.of(InformalNotificationStatusV1.ACCEPTED),
                 true,
                 true,
+                false,
                 InformalNotificationSearchMock.SIZE,
                 InformalNotificationSearchMock.NEXT_PAGES_KEY
         )).expectNext(informalNotificationSearchMock.getInformalNotificationSearchResponseMock()).verifyComplete();
@@ -460,6 +462,7 @@ class PnDeliveryClientPAImplTest {
                 Mockito.anyList(),
                 Mockito.anyBoolean(),
                 Mockito.anyBoolean(),
+                Mockito.eq(true),
                 Mockito.anyInt(),
                 Mockito.anyString()
         )).thenReturn(Mono.error(new WebClientResponseException(404, "Not Found", null, null, null)));
@@ -475,6 +478,7 @@ class PnDeliveryClientPAImplTest {
                 InformalNotificationSearchMock.RECIPIENT_ID,
                 InformalNotificationSearchMock.IUN_MATCH,
                 List.of(InformalNotificationStatusV1.ACCEPTED),
+                true,
                 true,
                 true,
                 InformalNotificationSearchMock.SIZE,
